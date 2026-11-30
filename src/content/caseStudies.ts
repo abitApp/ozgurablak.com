@@ -2138,7 +2138,7 @@ export const caseStudies: Record<string, CaseStudy> = {
           body: "After launch, I kept adding features: dream interpretation, palm reading, numerology, Cosmic Match, community chat, and a weekly poll. I didn't ask users first.\n\nI tracked events and user behavior over 3–4 months. As I introduced more features, retention, activation, and engagement declined significantly. Coffee reading, the original reason people came to the app, had become just another feature.\n\nThroughout my career, I've often pushed back against adding features without a clear user need. Yet with my own product, I made exactly the same mistake.\n\nIt was a reminder of something I already believed: make the core experience great first. Then, instead of guessing what users want, ask them — and ask the right questions.",
           belowImage: {
             id: "faldium-retention-chart",
-            aspectRatio: "1024/682",
+            aspectRatio: "1018/597",
             src: "/media/projects/faldium/faldium-retention-chart.jpg",
             alt: "Chart titled Retention & Activation Over Time, showing user behavior during feature expansion over 16 weeks. Day 7 retention falls from 62% to 22% (−40 pp), activation rate from 42% to 18% (−24 pp), while the number of features grows from 1 to 6. Launch weeks are marked: W1 coffee reading, W5 numerology, W7 dream interpretation, W9 community chat, W11 Cosmic Match, W13 palm reading, W15 weekly poll. Source: in-app event tracking.",
             description: "Retention and activation over time",
