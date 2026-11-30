@@ -186,7 +186,17 @@ export type CaseStudyResultContent = {
     appStore?: string;
     googlePlay?: string;
   };
+
   images: CaseStudyImageSlot[];
+  /** Optional still shown below `images` (e.g. a chart). */
+  belowImage?: CaseStudyImageSlot;
+  /** Optional closing block under the images (heading, optional small label, body). */
+  closing?: {
+    heading: string;
+    /** Small muted pill next to the heading (e.g. "Work in progress"). */
+    label?: string;
+    body: string;
+  };
   /** Default stack. Side-by-side rows on sm+. */
   imagesLayout?: "stack" | "side-by-side";
 };
@@ -1933,16 +1943,16 @@ export const caseStudies: Record<string, CaseStudy> = {
         label: "How a reading works",
       },
       {
-        id: "asking-users-what-to-build",
-        number: "03",
-        label: "Asking users what to build",
-      },
-      {
         id: "readings-that-work-together",
-        number: "04",
+        number: "03",
         label: "Readings that work together",
       },
-      { id: "how-i-built-it", number: "05", label: "How I built it" },
+      { id: "how-i-built-it", number: "04", label: "How I built it" },
+      {
+        id: "asking-users-what-to-build",
+        number: "05",
+        label: "What I learned",
+      },
       {
         id: "growing-and-improving",
         number: "06",
@@ -2071,13 +2081,75 @@ export const caseStudies: Record<string, CaseStudy> = {
         },
       },
       {
-        id: "asking-users-what-to-build",
+        id: "readings-that-work-together",
         number: "03",
-        name: "Asking users what to build",
+        name: "Readings that work together",
         content: {
           kind: "result",
-          heading: "Asking users what to build",
-          body: "After launch, I asked users in short surveys which features they wanted next. They pointed to dream interpretation and palm reading. I added numerology myself, and a compatibility reading built on it. Feedback from the app also led to a weekly poll, which I'm testing now.",
+          heading: "Readings that work together",
+          body: "A coffee reading takes into account the dreams a user told that week, and any palm reading or numerology reading they have, to make the result more meaningful. Numerology asks for a birth date, which also helps personalise the readings.",
+          images: [
+            {
+              id: "faldium-blend",
+              aspectRatio: "1024/576",
+              src: "/media/projects/faldium/faldium-blend.jpg",
+              alt: "Diagram: coffee reading combined with dream, palm and numerology into one reading.",
+              description: "Readings that work together",
+              caption: "Readings that work together",
+              objectFit: "contain",
+              unoptimized: true,
+              widthClassName: "w-full",
+              fullWidth: true,
+            },
+          ],
+        },
+      },
+      {
+        id: "how-i-built-it",
+        number: "04",
+        name: "How I built it",
+        content: {
+          kind: "result",
+          heading: "How I built it",
+          body: "FlutterFlow for the app, Supabase for the backend (PostgreSQL, authentication and row-level security), AI prompt workflows for the readings, and Firebase and Google Analytics for measuring. I used Claude and ChatGPT to help with development and copywriting.",
+          images: [
+            {
+              id: "faldium-stack",
+              aspectRatio: "1024/576",
+              src: "/media/projects/faldium/faldium-stack.jpg",
+              alt: "How Faldium is built — App, Backend, Readings, Measuring and Growth tools.",
+              description: "How Faldium is built",
+              caption: "How Faldium is built",
+              objectFit: "contain",
+              unoptimized: true,
+              widthClassName: "w-full",
+              fullWidth: true,
+            },
+          ],
+        },
+      },
+      {
+        id: "asking-users-what-to-build",
+        number: "05",
+        name: "What I learned",
+        content: {
+          kind: "result",
+          heading: "Building Blind",
+          body: "After launch, I kept adding features: dream interpretation, palm reading, numerology, Cosmic Match, community chat, and a weekly poll. I didn't ask users first.\n\nI tracked events and user behavior over 3–4 months. As I introduced more features, retention, activation, and engagement declined significantly. Coffee reading, the original reason people came to the app, had become just another feature.\n\nThroughout my career, I've often pushed back against adding features without a clear user need. Yet with my own product, I made exactly the same mistake.\n\nIt was a reminder of something I already believed: make the core experience great first. Then, instead of guessing what users want, ask them — and ask the right questions.",
+          belowImage: {
+            id: "faldium-retention-chart",
+            aspectRatio: "1024/682",
+            src: "/media/projects/faldium/faldium-retention-chart.jpg",
+            alt: "Chart titled Retention & Activation Over Time, showing user behavior during feature expansion over 16 weeks. Day 7 retention falls from 62% to 22% (−40 pp), activation rate from 42% to 18% (−24 pp), while the number of features grows from 1 to 6. Launch weeks are marked: W1 coffee reading, W5 numerology, W7 dream interpretation, W9 community chat, W11 Cosmic Match, W13 palm reading, W15 weekly poll. Source: in-app event tracking.",
+            description: "Retention and activation over time",
+            objectFit: "contain",
+            unoptimized: true,
+            framed: false,
+            // sm+: line up with the outer edges of the three phone screens below
+            // (each phone sits ~4.4% inset in its third of the row).
+            widthClassName:
+              "w-full sm:ml-[calc((100%-56px)*0.0145)] sm:w-[calc(100%-(100%-56px)*0.029)]",
+          },
           imagesLayout: "side-by-side",
           images: [
             {
@@ -2086,7 +2158,7 @@ export const caseStudies: Record<string, CaseStudy> = {
               src: "/media/projects/faldium/faldium-palm.jpg",
               alt: "Faldium palm reading — photograph both palms for a reading in about 10–15 seconds.",
               description: "Palm reading",
-              caption: "Palm reading",
+              caption: "Palm Reading",
               objectFit: "cover",
               unoptimized: true,
               phoneFrame: "android",
@@ -2112,7 +2184,7 @@ export const caseStudies: Record<string, CaseStudy> = {
               src: "/media/projects/faldium/faldium-poll.jpg",
               alt: "Faldium home — weekly poll alongside numerology and cosmic compatibility cards.",
               description: "Weekly poll",
-              caption: "Weekly poll",
+              caption: "Weekly Poll",
               objectFit: "cover",
               unoptimized: true,
               phoneFrame: "android",
@@ -2120,54 +2192,11 @@ export const caseStudies: Record<string, CaseStudy> = {
               widthClassName: "w-full",
             },
           ],
-        },
-      },
-      {
-        id: "readings-that-work-together",
-        number: "04",
-        name: "Readings that work together",
-        content: {
-          kind: "result",
-          heading: "Readings that work together",
-          body: "A coffee reading takes into account the dreams a user told that week, and any palm reading or numerology reading they have, to make the result more meaningful. Numerology asks for a birth date, which also helps personalise the readings.",
-          images: [
-            {
-              id: "faldium-blend",
-              aspectRatio: "1024/576",
-              src: "/media/projects/faldium/faldium-blend.jpg",
-              alt: "Diagram: coffee reading combined with dream, palm and numerology into one reading.",
-              description: "Readings that work together",
-              caption: "Readings that work together",
-              objectFit: "contain",
-              unoptimized: true,
-              widthClassName: "w-full",
-              fullWidth: true,
-            },
-          ],
-        },
-      },
-      {
-        id: "how-i-built-it",
-        number: "05",
-        name: "How I built it",
-        content: {
-          kind: "result",
-          heading: "How I built it",
-          body: "FlutterFlow for the app, Supabase for the backend (PostgreSQL, authentication and row-level security), AI prompt workflows for the readings, and Firebase and Google Analytics for measuring. I used Claude and ChatGPT to help with development and copywriting.",
-          images: [
-            {
-              id: "faldium-stack",
-              aspectRatio: "1024/576",
-              src: "/media/projects/faldium/faldium-stack.jpg",
-              alt: "How Faldium is built — App, Backend, Readings, Measuring and Growth tools.",
-              description: "How Faldium is built",
-              caption: "How Faldium is built",
-              objectFit: "contain",
-              unoptimized: true,
-              widthClassName: "w-full",
-              fullWidth: true,
-            },
-          ],
+          closing: {
+            heading: "Back to the Core",
+            label: "Work in progress",
+            body: "I'm currently working on bringing coffee reading back to the center of the product. My plan is to make the core feature more prominent, improve its technical foundation, and enhance the quality, depth, and relevance of the readings.\n\nRather than adding more features, my focus is now on making the existing core experience better and using user feedback and behavioral data to guide future product decisions.",
+          },
         },
       },
       {

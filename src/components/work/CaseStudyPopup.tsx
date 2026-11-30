@@ -1432,6 +1432,34 @@ function PortfolioResultBody({
           })}
         </div>
       ) : null}
+
+      {content.belowImage ? (
+        <div className="mt-8">
+          <div className={content.belowImage.widthClassName ?? "w-full"}>
+            <CaseStudyMediaSlot slot={content.belowImage} />
+          </div>
+        </div>
+      ) : null}
+
+      {content.closing ? (
+        <div className="mt-12">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h4 className="text-[1.25rem] font-semibold leading-snug tracking-tight text-[#F3EEE8]">
+              {content.closing.heading}
+            </h4>
+            {content.closing.label ? (
+              <span className="rounded-full border border-[#43362F] px-2.5 py-0.5 text-[0.72rem] text-[#BDB0A5]">
+                {content.closing.label}
+              </span>
+            ) : null}
+          </div>
+          <div className="mt-4 max-w-[38rem] space-y-4 text-[0.95rem] leading-[1.65] text-[#F3EEE8]">
+            {content.closing.body.split(/\n\n+/).map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
