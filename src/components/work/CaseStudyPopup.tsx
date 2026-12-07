@@ -2327,6 +2327,10 @@ export function CaseStudyPopup({
   const analyticsProjectId = studySlug;
   const analyticsProjectName = analyticsProject.title;
   const isPortfolio = Boolean(portfolio);
+  const portfolioRecord =
+    projects.find((item) => item.slug === studySlug) ?? null;
+  // A selected-works project keeps its own study. Never substitute the GlowGo sample.
+  const showDummyFallback = !portfolio && !portfolioRecord;
   const firstSectionId = portfolio?.sections[0]?.id ?? "overview";
 
   const [activeId, setActiveId] = useState(firstSectionId);
@@ -3201,9 +3205,17 @@ export function CaseStudyPopup({
 
   if (!mounted) return null;
 
-  const sidebarTitle = portfolio?.title ?? dummyCaseStudy.name;
-  const sidebarSubtitle = portfolio?.subtitle ?? dummyCaseStudy.blurb;
-  const sidebarFooter = portfolio?.footerNote ?? dummyCaseStudy.footer;
+  const sidebarTitle =
+    portfolio?.title ??
+    (showDummyFallback ? dummyCaseStudy.name : (portfolioRecord?.title ?? ""));
+  const sidebarSubtitle =
+    portfolio?.subtitle ??
+    (showDummyFallback
+      ? dummyCaseStudy.blurb
+      : (portfolioRecord?.subtitle ?? ""));
+  const sidebarFooter =
+    portfolio?.footerNote ??
+    (showDummyFallback ? dummyCaseStudy.footer : (portfolioRecord?.role ?? ""));
 
   let eyebrowNumber = "01";
   let eyebrowLabel = "Overview";
@@ -3214,7 +3226,7 @@ export function CaseStudyPopup({
       portfolio.sections[0];
     eyebrowNumber = section.number;
     eyebrowLabel = section.name;
-  } else {
+  } else if (showDummyFallback) {
     const section =
       dummyCaseStudy.sections.find((item) => item.id === displayedId) ??
       dummyCaseStudy.sections[0];
@@ -3288,13 +3300,13 @@ export function CaseStudyPopup({
                 }
                 sectionButtonRefs={sectionButtonRefs}
               />
-            ) : (
+            ) : showDummyFallback ? (
               <DummySidebarNav
                 sections={dummyCaseStudy.sections}
                 activeId={activeId}
                 onSelectSection={(id) => selectSection(id)}
               />
-            )}
+            ) : null}
 
             <p className="mt-6 max-w-[12.5rem] shrink-0 text-[0.68rem] leading-relaxed text-[#BDB0A5]">
               {sidebarFooter}
@@ -3379,7 +3391,8 @@ export function CaseStudyPopup({
                       </button>
                     );
                   })
-                : dummyCaseStudy.sections.map((item) => {
+                : showDummyFallback
+                  ? dummyCaseStudy.sections.map((item) => {
                     const isActive = item.id === activeId;
                     return (
                       <button
@@ -3396,7 +3409,8 @@ export function CaseStudyPopup({
                         {DUMMY_NAV_INDEX[item.id]} {item.navLabel}
                       </button>
                     );
-                  })}
+                  })
+                  : null}
             </div>
           ) : null}
 
@@ -3435,7 +3449,7 @@ export function CaseStudyPopup({
                   researchBackButtonRef={researchBackButtonRef}
                   researchLinkButtonRefs={researchLinkButtonRefs}
                 />
-              ) : (
+              ) : showDummyFallback ? (
                 <DummySectionBody
                   section={
                     dummyCaseStudy.sections.find(
@@ -3443,7 +3457,7 @@ export function CaseStudyPopup({
                     ) ?? dummyCaseStudy.sections[0]
                   }
                 />
-              )}
+              ) : null}
             </div>
 
             <CaseStudyScrollRail
