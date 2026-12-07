@@ -576,7 +576,7 @@ export const caseStudies: Record<string, CaseStudy> = {
             { label: "Native iOS & Android", tone: "outline" },
             { label: "6 markets", tone: "fill" },
             { label: "10+ devices", tone: "fill" },
-            { label: "Ireland Android rating ~1.4 → ~3.8", tone: "fill" },
+            { label: "Ireland Android rating 1.4 → 3.8", tone: "fill" },
           ],
         },
       },
@@ -639,13 +639,13 @@ export const caseStudies: Record<string, CaseStudy> = {
               id: "impact",
               label: "Impact",
               stat: {
-                value: "~1.4 → ~3.8",
+                value: "1.4 → 3.8",
                 label: "Ireland Android rating in about three months",
               },
               segments: [
                 {
                   type: "paragraph",
-                  text: "Within about three months, Ireland's Android rating went from ~1.4 to ~3.8. On iOS it went from ~2.65, the lowest market, to ~4.1, second only to the UK. No other market moved anywhere near as fast.",
+                  text: "Within about three months, Ireland's Android rating went from 1.4 to 3.8. On iOS it went from 2.65, the lowest market, to 4.1, second only to the UK. No other market moved anywhere near as fast.",
                 },
               ],
             },
@@ -657,7 +657,7 @@ export const caseStudies: Record<string, CaseStudy> = {
               src: "/media/projects/vodafone-app/rating-android-chart-v1.png",
               alt: "Weekly Activities chart: Phoenix Android app ratings by market, highlighting Ireland rising from about 1.4 toward 3.8.",
               description:
-                "Line chart of Android store ratings by market over time, with Ireland rising from ~1.4 toward ~3.8.",
+                "Line chart of Android store ratings by market over time, with Ireland rising from 1.4 toward 3.8.",
               objectFit: "contain",
               unoptimized: true,
             },

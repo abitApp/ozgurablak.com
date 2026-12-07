@@ -271,8 +271,8 @@ export const projects: Project[] = [
         id: "outcome",
         label: "03 — Impact",
         detail:
-          "Ireland’s Android rating rose from ~1.4 to ~3.8 in about three months; iOS from ~2.65 to ~4.1. Our widget was named a first across Vodafone’s mobile apps.",
-        more: "Ireland’s Android rating rose from ~1.4 to ~3.8 in about three months; iOS from ~2.65 to ~4.1. Our widget was named a first across Vodafone’s mobile apps.",
+          "Ireland’s Android rating rose from 1.4 to 3.8 in about three months; iOS from 2.65 to 4.1. Our widget was named a first across Vodafone’s mobile apps.",
+        more: "Ireland’s Android rating rose from 1.4 to 3.8 in about three months; iOS from 2.65 to 4.1. Our widget was named a first across Vodafone’s mobile apps.",
         media: [
           { kind: "chart", chartId: "phoenix-android" },
           { kind: "chart", chartId: "phoenix-ios" },
@@ -326,7 +326,7 @@ export const projects: Project[] = [
     title: "sahibinden.com",
     subtitle:
       "iOS & Android · 50M+ downloads on Google Play\nTurkey’s #1 classifieds & e-commerce platform · 64M monthly users",
-    role: "Product Designer",
+    role: "Senior UX/UI Designer",
     summary:
       "Improving high-traffic classifieds journeys across browse, list, and convert moments.",
     accent: "rgba(255, 210, 0, 0.22)",
