@@ -57,7 +57,12 @@ function ClientPageViewWatcher({ allowed }: { allowed: boolean }) {
     if (previousPathRef.current === pathname) return;
     previousPathRef.current = pathname;
     sendAnalyticsEvent("page_view", {
-      page_name: pathname === "/privacy" ? "privacy" : "portfolio",
+      page_name:
+        pathname === "/privacy"
+          ? "privacy"
+          : pathname === "/impressum"
+            ? "impressum"
+            : "portfolio",
     });
   }, [allowed, pathname]);
 

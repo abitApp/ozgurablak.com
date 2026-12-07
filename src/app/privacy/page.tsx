@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { contact } from "@/content/home";
+import { controller } from "@/content/legal";
 
 export const metadata: Metadata = {
   title: "Privacy — Özgür Ablak",
@@ -36,24 +36,19 @@ export default function PrivacyPage() {
               Controller and contact
             </h2>
             <p className="mt-3">
-              Özgür Ablak is the controller for this portfolio and its optional
-              analytics. Privacy questions and data-rights requests can be sent
-              to{" "}
-              <a href={`mailto:${contact.email}`} className={textLink}>
-                {contact.email}
+              {controller.name} is the controller for this portfolio and its
+              optional analytics. Privacy questions and data-rights requests
+              can be sent to{" "}
+              <a href={`mailto:${controller.email}`} className={textLink}>
+                {controller.email}
               </a>
               .
             </p>
-            {/* LOCAL ENTRY REQUIRED: replace the bracketed postal address
-                before this notice is published. Do not invent an address. */}
-            <p
-              className="mt-3 rounded-[0.9rem] border border-dashed border-accent/70 px-4 py-3 text-ink"
-              data-privacy-postal="required"
-            >
-              Not yet confirmed: postal address. Enter the controller’s postal
-              address here, in this privacy page, before publishing. No
-              address is printed because none is on file.
-            </p>
+            {/* Postal address renders from controller.postalAddress in
+                src/content/legal.ts. LOCAL ENTRY REQUIRED. */}
+            {controller.postalAddress ? (
+              <p className="mt-3 whitespace-pre-line">{controller.postalAddress}</p>
+            ) : null}
             <div className="mt-4 space-y-3">
               <p>
                 The supervisory authority for a private controller established
