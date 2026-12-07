@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { contact } from "@/content/home";
+import {
+  trackContactClick,
+  trackExternalLinkClick,
+} from "@/lib/analytics";
 
 const CONTACT_BLUE = "#A8B4F0";
 const CONTACT_BLUE_SOFT = "rgba(168, 180, 240, 0.22)";
@@ -10,6 +14,7 @@ export function Contact() {
   const [copied, setCopied] = useState(false);
 
   const copyEmail = async () => {
+    trackContactClick({ contact_method: "copy_email" });
     try {
       await navigator.clipboard.writeText(contact.email);
       setCopied(true);
@@ -42,6 +47,9 @@ export function Contact() {
           <div className="flex flex-wrap items-center gap-4 md:justify-end">
             <a
               href={`mailto:${contact.email}`}
+              onClick={() =>
+                trackContactClick({ contact_method: "email" })
+              }
               className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-5 text-[0.88rem] font-medium tracking-wide transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
               style={{
                 backgroundColor: CONTACT_BLUE_SOFT,
@@ -65,6 +73,12 @@ export function Contact() {
               href={contact.linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackExternalLinkClick({
+                  link_type: "linkedin",
+                  destination_category: "social",
+                })
+              }
               className={`${outlinePill} gap-2`}
             >
               <svg
@@ -96,6 +110,12 @@ export function Contact() {
               href={contact.cvUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackExternalLinkClick({
+                  link_type: "cv",
+                  destination_category: "document",
+                })
+              }
               className={`${outlinePill} gap-2`}
             >
               <svg

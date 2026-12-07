@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { projects, WORKS_GO_START_EVENT } from "@/content/home";
 import { ProjectCardPrototype } from "@/components/work/ProjectCardPrototype";
+import { useAnalyticsPermission } from "@/lib/analytics-consent";
+import { trackCarouselSlideView } from "@/lib/analytics";
 
 type DragState = {
   pointerId: number | null;
@@ -21,8 +23,10 @@ type DragState = {
 const DRAG_THRESHOLD = 8;
 
 export function WorkCarousel() {
+  const { allowed: analyticsAllowed } = useAnalyticsPermission();
   const trackRef = useRef<HTMLDivElement>(null);
   const momentumRef = useRef<number | null>(null);
+  const lastTrackedSlideRef = useRef<string | null>(null);
   const dragRef = useRef<DragState>({
     pointerId: null,
     startX: 0,
@@ -40,6 +44,25 @@ export function WorkCarousel() {
   const [canNext, setCanNext] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (!analyticsAllowed) {
+      lastTrackedSlideRef.current = null;
+      return;
+    }
+
+    const project = projects[activeIndex];
+    if (!project || lastTrackedSlideRef.current === project.slug) return;
+    lastTrackedSlideRef.current = project.slug;
+    trackCarouselSlideView({
+      carousel_id: "selected_works",
+      project_id: project.slug,
+      project_name: project.title,
+      slide_id: project.slug,
+      slide_title: project.title,
+      slide_index: activeIndex + 1,
+    });
+  }, [activeIndex, analyticsAllowed]);
 
   const stopMomentum = useCallback(() => {
     if (momentumRef.current !== null) {
