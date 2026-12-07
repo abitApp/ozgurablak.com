@@ -12,5 +12,5 @@ export const controller: {
 } = {
   name: site.name,
   email: contact.email,
-  postalAddress: "Marc Chagall Str. 40477 Düsseldorf, Deutschland",
+  postalAddress: "Marc Chagall Str. 114, 40477 Düsseldorf, Deutschland",
 };
