@@ -1,18 +1,16 @@
 import { contact, site } from "@/content/home";
 
 /**
- * LOCAL ENTRY REQUIRED before production.
- * Set `postalAddress` to the controller’s real postal address.
- * Leave it empty until then. Do not invent an address, and do not render
- * a placeholder street or city on the public site.
+ * Controller identity shared by the privacy policy and the Impressum.
+ * `postalAddress` is the provider’s postal address.
  */
 export const controller: {
   name: string;
   email: string;
-  /** Empty until the real postal address is entered locally. */
+  /** Provider’s postal address, shown on the privacy policy and the Impressum. */
   postalAddress: string;
 } = {
   name: site.name,
   email: contact.email,
-  postalAddress: "",
+  postalAddress: "Marc Chagall Str. 40477 Düsseldorf, Deutschland",
 };

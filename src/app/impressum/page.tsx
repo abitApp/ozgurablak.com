@@ -31,8 +31,7 @@ export default function ImpressumPage() {
               Provider
             </h2>
             <p className="mt-3 text-ink">{controller.name}</p>
-            {/* Postal address renders from controller.postalAddress in
-                src/content/legal.ts. LOCAL ENTRY REQUIRED. */}
+            {/* Postal address renders from controller.postalAddress. */}
             {controller.postalAddress ? (
               <p className="mt-3 whitespace-pre-line">{controller.postalAddress}</p>
             ) : null}
