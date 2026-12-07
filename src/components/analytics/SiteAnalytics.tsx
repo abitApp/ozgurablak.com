@@ -1,17 +1,19 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
+import { ConsentControls } from "@/components/analytics/ConsentControls";
+import { useAnalyticsPermission } from "@/lib/analytics-consent";
+import { sendAnalyticsEvent } from "@/lib/analytics";
 import {
-  isInternalTraffic,
-  subscribeInternalTraffic,
   syncInternalFlagFromUrl,
 } from "@/lib/internal-traffic";
 
 /** Public Measurement ID — also set NEXT_PUBLIC_GA_ID in Vercel if preferred. */
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-VTZ4NEKD2K";
 const CLARITY_ID = "xer0ubl8wt";
+const DEBUG_MODE = process.env.NEXT_PUBLIC_ANALYTICS_DEBUG === "true";
 
 const SECTION_IDS = ["work", "my-products", "about", "contact"] as const;
 
@@ -26,10 +28,7 @@ function sendSectionEvent(
   eventName: "section_view" | "section_time",
   params: Record<string, string | number>,
 ) {
-  // Checked at send time so even a late cleanup flush stays silent.
-  if (isInternalTraffic()) return;
-  if (typeof window.gtag !== "function") return;
-  window.gtag("event", eventName, params);
+  sendAnalyticsEvent(eventName, params);
 }
 
 const noopSubscribe = () => () => {};
@@ -45,11 +44,30 @@ function InternalTrafficWatcher() {
   return null;
 }
 
+function ClientPageViewWatcher({ allowed }: { allowed: boolean }) {
+  const pathname = usePathname();
+  const previousPathRef = useRef(pathname);
+
+  useEffect(() => {
+    if (!allowed) {
+      previousPathRef.current = pathname;
+      return;
+    }
+    if (previousPathRef.current === pathname) return;
+    previousPathRef.current = pathname;
+    sendAnalyticsEvent("page_view", {
+      page_name: pathname === "/privacy" ? "privacy" : "portfolio",
+    });
+  }, [allowed, pathname]);
+
+  return null;
+}
+
 /**
- * Production-only analytics.
+ * Production-only analytics, gated by explicit consent.
  * - `?internal=1` / `?internal=0` toggles localStorage.internal_traffic
  *   (on first load and on every client-side navigation)
- * - Internal visits load nothing: no GA, no Clarity, no section or modal events
+ * - Unknown/rejected/internal visits load nothing and emit no custom events
  * - If the flag turns on after scripts already loaded, GA is hard-disabled via
  *   `ga-disable-<ID>` and Clarity is told to stop; switching back re-enables GA
  *   and restarts Clarity (`clarity("start")`) without a reload
@@ -61,42 +79,49 @@ export function SiteAnalytics() {
     () => process.env.NODE_ENV === "production",
     () => false,
   );
-  const internal = useSyncExternalStore(
-    subscribeInternalTraffic,
-    isInternalTraffic,
-    () => false,
-  );
-  // True only while a running Clarity was stopped by us and may need a restart.
-  const clarityStopped = useRef(false);
+  const { allowed: permissionGranted } = useAnalyticsPermission();
+  const allowed = ready && permissionGranted;
 
-  // Flag flipped mid-session: silence trackers already running, and bring
-  // them back when the visitor goes from internal to normal again.
+  // Consent withdrawal and internal mode both hard-stop already loaded tools.
   useEffect(() => {
     if (!ready) return;
     (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
-      internal;
+      !allowed;
 
     try {
-      if (internal) {
-        if (typeof window.clarity === "function") {
-          window.clarity("consent", false);
-          window.clarity("stop");
-          clarityStopped.current = true;
-        }
-      } else if (clarityStopped.current) {
-        clarityStopped.current = false;
-        // After "stop", window.clarity is a queue stub; "start" is moved to the
-        // front of that queue and boots Clarity again without a reload.
+      if (allowed) {
+        window.gtag?.("consent", "update", {
+          analytics_storage: "granted",
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        });
         window.clarity?.("start");
-        window.clarity?.("consent", true);
+        window.clarity?.("consentv2", {
+          ad_Storage: "denied",
+          analytics_Storage: "granted",
+        });
+      } else {
+        window.gtag?.("consent", "update", {
+          analytics_storage: "denied",
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        });
+        window.clarity?.("consentv2", {
+          ad_Storage: "denied",
+          analytics_Storage: "denied",
+        });
+        window.clarity?.("stop");
+        clearAnalyticsCookies();
       }
     } catch {
       // best effort — tracking must never break the page
     }
-  }, [ready, internal]);
+  }, [ready, allowed]);
 
   useEffect(() => {
-    if (!ready || internal) return;
+    if (!allowed) return;
 
     const viewed = new Set<string>();
     const enteredAt = new Map<string, number>();
@@ -109,8 +134,7 @@ export function SiteAnalytics() {
           const id = entry.target.id;
           if (!id) continue;
 
-          const visible =
-            entry.isIntersecting && entry.intersectionRatio >= 0.5;
+          const visible = entry.isIntersecting;
 
           if (visible) {
             if (!viewed.has(id)) {
@@ -134,7 +158,8 @@ export function SiteAnalytics() {
           });
         }
       },
-      { threshold: 0.5 },
+      // A central viewport band works for both short and very tall sections.
+      { threshold: 0, rootMargin: "-30% 0px -50% 0px" },
     );
 
     for (const id of SECTION_IDS) {
@@ -153,17 +178,17 @@ export function SiteAnalytics() {
       }
       observer.disconnect();
     };
-  }, [ready, internal]);
-
-  if (!ready) return null;
+  }, [allowed]);
 
   return (
     <>
       {/* useSearchParams must sit in Suspense so static pages still prerender. */}
       <Suspense fallback={null}>
         <InternalTrafficWatcher />
+        <ClientPageViewWatcher allowed={allowed} />
       </Suspense>
-      {!internal ? (
+      <ConsentControls />
+      {allowed ? (
         <>
           <Script
             id="_next-ga"
@@ -174,18 +199,56 @@ export function SiteAnalytics() {
             {`window.dataLayer=window.dataLayer||[];
 function gtag(){window.dataLayer.push(arguments);}
 window.gtag=gtag;
+gtag('consent', 'default', {
+  analytics_storage: 'granted',
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied'
+});
 gtag('js', new Date());
-gtag('config', '${GA_ID}');`}
+gtag('config', '${GA_ID}', {
+  allow_google_signals: false,
+  allow_ad_personalization_signals: false${DEBUG_MODE ? ",\n  debug_mode: true" : ""}
+});`}
           </Script>
           <Script id="microsoft-clarity" strategy="afterInteractive">
             {`(function(c,l,a,r,i,t,y){
 c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
 t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
 y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "${CLARITY_ID}");`}
+})(window, document, "clarity", "script", "${CLARITY_ID}");
+window.clarity("consentv2", {
+  ad_Storage: "denied",
+  analytics_Storage: "granted"
+});`}
           </Script>
         </>
       ) : null}
     </>
   );
+}
+
+function clearAnalyticsCookies() {
+  const names = document.cookie
+    .split(";")
+    .map((part) => part.split("=")[0]?.trim())
+    .filter(
+      (name): name is string =>
+        Boolean(name) &&
+        (name === "_ga" ||
+          name.startsWith("_ga_") ||
+          name === "_clck" ||
+          name === "_clsk" ||
+          name === "CLID"),
+    );
+  const host = window.location.hostname;
+  const parent = host.startsWith("www.") ? host.slice(4) : host;
+
+  for (const name of names) {
+    for (const domain of ["", host, `.${host}`, parent, `.${parent}`]) {
+      document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax${
+        domain ? `; Domain=${domain}` : ""
+      }`;
+    }
+  }
 }

@@ -24,7 +24,7 @@ import {
   type CaseStudyMenuItem,
   type CaseStudySection,
 } from "@/content/caseStudies";
-import type { Project } from "@/content/home";
+import { projects, type Project } from "@/content/home";
 import {
   getAdjacentOtherWorks,
   OTHER_WORK_CATEGORY_LABEL,
@@ -35,10 +35,15 @@ import Image from "next/image";
 import { AndroidPhoneFrame } from "@/components/work/AndroidPhoneFrame";
 import { ImagePlaceholder } from "@/components/work/ImagePlaceholder";
 import {
+  trackCaseStudySectionView,
+  trackExternalLinkClick,
   trackModalClose,
   trackModalView,
+  trackProjectOpen,
+  trackProjectTimeSpent,
   type ModalAnalyticsPayload,
 } from "@/lib/analytics";
+import { useAnalyticsPermission } from "@/lib/analytics-consent";
 import {
   buildCaseStudyShareUrl,
   buildWorkShareUrl,
@@ -63,6 +68,14 @@ type CaseStudyPopupProps = {
   onOpenCaseStudy?: (target: { slug: string; sectionId: string }) => void;
   /** Work-modal prev/next: swap to a sibling work in the same category. */
   onNavigateWork?: (work: OtherWork) => void;
+};
+
+type ProjectTimeState = {
+  key: string;
+  projectId: string;
+  projectName: string;
+  totalMs: number;
+  startedAt: number | null;
 };
 
 const DUMMY_NAV_INDEX: Record<CaseStudySectionId, string> = {
@@ -1308,6 +1321,12 @@ function StoreBadgeLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={() =>
+        trackExternalLinkClick({
+          link_type: label === "App Store" ? "app_store" : "google_play",
+          destination_category: "app_store",
+        })
+      }
       className="inline-flex min-h-11 items-center gap-2.5 rounded-[10px] border border-[#43362F] bg-[#14110F] px-3.5 py-2 outline-none transition-colors hover:border-[#C89150]/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
     >
       <span className="shrink-0 text-[#F3EEE8]/90" aria-hidden>
@@ -2178,6 +2197,12 @@ function WorkModalBody({
           href={work.link.href}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackExternalLinkClick({
+              link_type: "portfolio_reference",
+              destination_category: "reference",
+            })
+          }
           className="mt-3 inline-block cursor-pointer text-[0.88rem] outline-none hover:underline focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
           style={{ color: "#C89150" }}
         >
@@ -2289,6 +2314,7 @@ export function CaseStudyPopup({
   onOpenCaseStudy,
   onNavigateWork,
 }: CaseStudyPopupProps) {
+  const { allowed: analyticsAllowed } = useAnalyticsPermission();
   const isWorkModal = hideNav && Boolean(work);
   const workCompact = isWorkModal && isCompactWorkModal(work);
   const dialogId = useId();
@@ -2296,6 +2322,10 @@ export function CaseStudyPopup({
   const workNavIdRef = useRef<string | null>(null);
   const [studySlug, setStudySlug] = useState(project.slug);
   const portfolio = getCaseStudy(studySlug);
+  const analyticsProject =
+    projects.find((candidate) => candidate.slug === studySlug) ?? project;
+  const analyticsProjectId = studySlug;
+  const analyticsProjectName = analyticsProject.title;
   const isPortfolio = Boolean(portfolio);
   const firstSectionId = portfolio?.sections[0]?.id ?? "overview";
 
@@ -2735,7 +2765,14 @@ export function CaseStudyPopup({
 
   // GA: modal open / content switch / close (case studies + Other Works).
   const modalAnalyticsRef = useRef<ModalAnalyticsPayload | null>(null);
+  const modalAnalyticsKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (!analyticsAllowed) {
+      modalAnalyticsRef.current = null;
+      modalAnalyticsKeyRef.current = null;
+      return;
+    }
+
     const payload: ModalAnalyticsPayload = isWorkModal
       ? {
           modal_type: "work",
@@ -2749,17 +2786,30 @@ export function CaseStudyPopup({
         };
 
     if (open) {
+      const key = `${payload.modal_type}:${payload.modal_id}`;
+      if (modalAnalyticsKeyRef.current === key) return;
       modalAnalyticsRef.current = payload;
+      modalAnalyticsKeyRef.current = key;
       trackModalView(payload);
+      if (!isWorkModal) {
+        trackProjectOpen({
+          project_id: analyticsProjectId,
+          project_name: analyticsProjectName,
+        });
+      }
       return;
     }
 
     if (modalAnalyticsRef.current) {
       trackModalClose(modalAnalyticsRef.current);
       modalAnalyticsRef.current = null;
+      modalAnalyticsKeyRef.current = null;
     }
   }, [
     open,
+    analyticsAllowed,
+    analyticsProjectId,
+    analyticsProjectName,
     isWorkModal,
     work?.id,
     work?.title,
@@ -2767,6 +2817,126 @@ export function CaseStudyPopup({
     portfolio?.title,
     project.slug,
     project.title,
+  ]);
+
+  // Case-study sections are not carousel slides; track them separately.
+  const lastTrackedSectionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!analyticsAllowed || !open || isWorkModal || !portfolio) {
+      lastTrackedSectionRef.current = null;
+      return;
+    }
+
+    const sectionIndex = portfolio.sections.findIndex(
+      (section) => section.id === displayedId,
+    );
+    const section = portfolio.sections[sectionIndex];
+    if (!section) return;
+    const key = `${analyticsProjectId}:${section.id}`;
+    if (lastTrackedSectionRef.current === key) return;
+    lastTrackedSectionRef.current = key;
+    trackCaseStudySectionView({
+      project_id: analyticsProjectId,
+      project_name: analyticsProjectName,
+      section_id: section.id,
+      section_title: section.name,
+      section_index: sectionIndex + 1,
+    });
+  }, [
+    analyticsAllowed,
+    analyticsProjectId,
+    analyticsProjectName,
+    displayedId,
+    isWorkModal,
+    open,
+    portfolio,
+  ]);
+
+  // One active-time delta per project view; hidden time is never counted.
+  const projectTimeRef = useRef<ProjectTimeState | null>(null);
+  const pauseProjectTimer = useCallback(() => {
+    const timer = projectTimeRef.current;
+    if (!timer || timer.startedAt === null) return;
+    timer.totalMs += performance.now() - timer.startedAt;
+    timer.startedAt = null;
+  }, []);
+  const flushProjectTimer = useCallback(() => {
+    pauseProjectTimer();
+    const timer = projectTimeRef.current;
+    projectTimeRef.current = null;
+    if (!timer) return;
+    const timeSeconds = Math.round(timer.totalMs / 1000);
+    if (timeSeconds < 1) return;
+    trackProjectTimeSpent({
+      project_id: timer.projectId,
+      project_name: timer.projectName,
+      time_seconds: timeSeconds,
+    });
+  }, [pauseProjectTimer]);
+
+  useEffect(() => {
+    const shouldTrack = analyticsAllowed && open && !isWorkModal;
+    if (!shouldTrack) {
+      if (analyticsAllowed && !open) flushProjectTimer();
+      else projectTimeRef.current = null;
+      return;
+    }
+
+    const key = analyticsProjectId;
+    if (projectTimeRef.current?.key !== key) {
+      flushProjectTimer();
+      projectTimeRef.current = {
+        key,
+        projectId: analyticsProjectId,
+        projectName: analyticsProjectName,
+        totalMs: 0,
+        startedAt: null,
+      };
+    }
+    if (!document.hidden && projectTimeRef.current?.startedAt === null) {
+      projectTimeRef.current.startedAt = performance.now();
+    }
+  }, [
+    analyticsAllowed,
+    analyticsProjectId,
+    analyticsProjectName,
+    flushProjectTimer,
+    isWorkModal,
+    open,
+  ]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        pauseProjectTimer();
+        return;
+      }
+      if (
+        analyticsAllowed &&
+        open &&
+        !isWorkModal &&
+        projectTimeRef.current?.startedAt === null
+      ) {
+        projectTimeRef.current.startedAt = performance.now();
+      }
+    };
+    const onPageHide = () => {
+      if (analyticsAllowed) flushProjectTimer();
+      else projectTimeRef.current = null;
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [
+    analyticsAllowed,
+    flushProjectTimer,
+    isWorkModal,
+    open,
+    pauseProjectTimer,
   ]);
 
   // Deep-link address bar: case studies (?study=) and Other Works (?work=).

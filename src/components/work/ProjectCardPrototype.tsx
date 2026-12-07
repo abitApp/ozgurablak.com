@@ -31,6 +31,8 @@ import { SahibindenPhone } from "@/components/work/SahibindenPhone";
 import { UeqNoveltyChart } from "@/components/work/UeqNoveltyChart";
 import { UeqNoveltyStatic } from "@/components/work/UeqNoveltyStatic";
 import { useCaseStudyDeepLink } from "@/hooks/useCaseStudyDeepLink";
+import { useAnalyticsPermission } from "@/lib/analytics-consent";
+import { trackProjectStoryView } from "@/lib/analytics";
 
 const CaseStudyPopup = dynamic(
   () =>
@@ -342,8 +344,10 @@ export function ProjectCardPrototype({
   pager,
   embedded = false,
 }: ProjectCardPrototypeProps) {
+  const { allowed: analyticsAllowed } = useAnalyticsPermission();
   const defaultLayerId = project.layers[0]?.id ?? "context";
   const [active, setActive] = useState<LayerId>(defaultLayerId);
+  const lastTrackedStoryRef = useRef<string | null>(null);
   const [overflowing, setOverflowing] = useState(false);
   const [thumb, setThumb] = useState({ top: 0, height: 48 });
   const [mediaOverflowing, setMediaOverflowing] = useState(false);
@@ -366,6 +370,35 @@ export function ProjectCardPrototype({
   }, [caseStudyVisible, caseStudyMounted]);
   const [displayedLayerId, setDisplayedLayerId] =
     useState<LayerId>(defaultLayerId);
+
+  useEffect(() => {
+    if (!analyticsAllowed || !carouselActive || stackInactiveExpanded) {
+      lastTrackedStoryRef.current = null;
+      return;
+    }
+
+    const storyIndex = project.layers.findIndex((layer) => layer.id === active);
+    const story = project.layers[storyIndex];
+    if (!story) return;
+    const key = `${project.slug}:${story.id}`;
+    if (lastTrackedStoryRef.current === key) return;
+    lastTrackedStoryRef.current = key;
+    trackProjectStoryView({
+      project_id: project.slug,
+      project_name: project.title,
+      story_id: story.id,
+      story_title: story.label,
+      story_index: storyIndex + 1,
+    });
+  }, [
+    active,
+    analyticsAllowed,
+    carouselActive,
+    project.layers,
+    project.slug,
+    project.title,
+    stackInactiveExpanded,
+  ]);
 
   const measureRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
