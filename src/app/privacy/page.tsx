@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { contact } from "@/content/home";
 
 export const metadata: Metadata = {
   title: "Privacy — Özgür Ablak",
@@ -32,9 +33,21 @@ export default function PrivacyPage() {
               Controller and contact
             </h2>
             <p className="mt-3">
-              Özgür Ablak is responsible for this portfolio and its optional
-              analytics. Privacy questions or data-rights requests can be sent
-              to the contact address shown in the site’s Connect section.
+              Özgür Ablak is the controller for this portfolio and its optional
+              analytics. Privacy questions and data-rights requests can be sent
+              to{" "}
+              <a
+                href={`mailto:${contact.email}`}
+                className="text-accent underline underline-offset-4 hover:text-[#d6a467]"
+              >
+                {contact.email}
+              </a>
+              .
+            </p>
+            <p className="mt-3">
+              Not yet confirmed: a postal address is not published on this
+              site, and the competent supervisory authority has not been
+              identified here.
             </p>
           </section>
 
@@ -101,13 +114,33 @@ export default function PrivacyPage() {
             >
               Recipients, transfers and retention
             </h2>
-            <p className="mt-3">
-              Analytics data is processed by Google and Microsoft and may be
-              handled outside the European Economic Area under the safeguards
-              offered by those providers. Provider account retention settings
-              must be verified before this change is released; this notice
-              must then be updated with the confirmed periods.
-            </p>
+            <div className="mt-3 space-y-4">
+              <p>
+                Google and Microsoft process analytics data when you accept.
+                This site can delete the analytics cookies it can read on its
+                own domain. Cookies set on a provider domain are outside that
+                control.
+              </p>
+              <p>
+                <strong className="text-ink">Microsoft Clarity retention</strong>{" "}
+                follows Microsoft’s published product periods: playback data
+                for 30 days, labeled or favorited sessions for 9 months, and
+                heatmaps and aggregated click data for 9 months. This
+                project’s Clarity admin was not inspected, so an account-level
+                override is not confirmed.
+              </p>
+              <p>
+                Not yet confirmed: the retention period selected for GA4
+                property <code>G-VTZ4NEKD2K</code>. GA4 Admin has not been
+                opened for this notice, so no GA4 retention period is stated
+                here.
+              </p>
+              <p>
+                Not yet confirmed: whether these providers transfer the data
+                outside the European Economic Area for these accounts, and
+                which transfer safeguard applies.
+              </p>
+            </div>
           </section>
 
           <section aria-labelledby="rights-heading">

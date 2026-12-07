@@ -8,8 +8,8 @@ import {
   type AnalyticsConsent,
 } from "@/lib/analytics-consent";
 
-const buttonBase =
-  "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full border px-5 text-sm font-medium tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]";
+const choiceButton =
+  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border border-ink/40 bg-transparent px-5 text-sm font-medium tracking-wide text-ink transition-colors hover:border-ink/70 hover:bg-ink/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] sm:flex-1";
 
 function ChoiceButtons({
   onChoose,
@@ -18,18 +18,10 @@ function ChoiceButtons({
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
-      <button
-        type="button"
-        onClick={() => onChoose("denied")}
-        className={`${buttonBase} border-ink/35 text-ink hover:border-ink/60 hover:bg-ink/5`}
-      >
+      <button type="button" onClick={() => onChoose("denied")} className={choiceButton}>
         Reject analytics
       </button>
-      <button
-        type="button"
-        onClick={() => onChoose("granted")}
-        className={`${buttonBase} border-accent bg-accent text-[#0c0907] hover:bg-[#d6a467]`}
-      >
+      <button type="button" onClick={() => onChoose("granted")} className={choiceButton}>
         Accept analytics
       </button>
     </div>

@@ -21,6 +21,7 @@ declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     clarity?: (...args: unknown[]) => void;
+    __clarityBlocked?: boolean;
   }
 }
 
@@ -68,9 +69,9 @@ function ClientPageViewWatcher({ allowed }: { allowed: boolean }) {
  * - `?internal=1` / `?internal=0` toggles localStorage.internal_traffic
  *   (on first load and on every client-side navigation)
  * - Unknown/rejected/internal visits load nothing and emit no custom events
- * - If the flag turns on after scripts already loaded, GA is hard-disabled via
- *   `ga-disable-<ID>` and Clarity is told to stop; switching back re-enables GA
- *   and restarts Clarity (`clarity("start")`) without a reload
+ * - If consent is withdrawn or internal mode turns on after scripts loaded,
+ *   GA is hard-disabled and Clarity receives a documented denial before it is
+ *   stopped. A later acceptance loads a fresh tag.
  */
 export function SiteAnalytics() {
   // false on the server and during hydration, true afterwards (production only).
@@ -81,6 +82,14 @@ export function SiteAnalytics() {
   );
   const { allowed: permissionGranted } = useAnalyticsPermission();
   const allowed = ready && permissionGranted;
+
+  if (allowed && typeof window !== "undefined") {
+    // Script setup runs before this component's effect, so a prior lock has
+    // to be released during render or the new tag cannot install.
+    restoreClarityNetwork();
+    unlockClarity();
+    cancelCookieSweep();
+  }
 
   // Consent withdrawal and internal mode both hard-stop already loaded tools.
   useEffect(() => {
@@ -96,11 +105,6 @@ export function SiteAnalytics() {
           ad_user_data: "denied",
           ad_personalization: "denied",
         });
-        window.clarity?.("start");
-        window.clarity?.("consentv2", {
-          ad_Storage: "denied",
-          analytics_Storage: "granted",
-        });
       } else {
         window.gtag?.("consent", "update", {
           analytics_storage: "denied",
@@ -108,11 +112,7 @@ export function SiteAnalytics() {
           ad_user_data: "denied",
           ad_personalization: "denied",
         });
-        window.clarity?.("consentv2", {
-          ad_Storage: "denied",
-          analytics_Storage: "denied",
-        });
-        window.clarity?.("stop");
+        withdrawClarity();
         clearAnalyticsCookies();
       }
     } catch {
@@ -125,7 +125,14 @@ export function SiteAnalytics() {
 
     const viewed = new Set<string>();
     const enteredAt = new Map<string, number>();
-    const totalMs = new Map<string, number>();
+
+    const flushSectionVisit = (id: string, start: number, now: number) => {
+      const seconds = Math.round((now - start) / 1000);
+      if (seconds < 1) return;
+      // Send this visit only. GA4 sums event values, so a cumulative total
+      // would count earlier visits again.
+      sendSectionEvent("section_time", { section_id: id, seconds });
+    };
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -150,12 +157,7 @@ export function SiteAnalytics() {
           const start = enteredAt.get(id);
           if (start === undefined) continue;
           enteredAt.delete(id);
-          const next = (totalMs.get(id) ?? 0) + (now - start);
-          totalMs.set(id, next);
-          sendSectionEvent("section_time", {
-            section_id: id,
-            seconds: Math.round(next / 1000),
-          });
+          flushSectionVisit(id, start, now);
         }
       },
       // A central viewport band works for both short and very tall sections.
@@ -170,11 +172,7 @@ export function SiteAnalytics() {
     return () => {
       const now = performance.now();
       for (const [id, start] of enteredAt) {
-        const next = (totalMs.get(id) ?? 0) + (now - start);
-        sendSectionEvent("section_time", {
-          section_id: id,
-          seconds: Math.round(next / 1000),
-        });
+        flushSectionVisit(id, start, now);
       }
       observer.disconnect();
     };
@@ -212,20 +210,165 @@ gtag('config', '${GA_ID}', {
 });`}
           </Script>
           <Script id="microsoft-clarity" strategy="afterInteractive">
-            {`(function(c,l,a,r,i,t,y){
-c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            {`window.__clarityBlocked = false;
+window.clarity = function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};
+(function(c,l,a,r,i,t,y){
 t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
 y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
 })(window, document, "clarity", "script", "${CLARITY_ID}");
 window.clarity("consentv2", {
   ad_Storage: "denied",
   analytics_Storage: "granted"
-});`}
+});
+document.documentElement.dataset.clarityConsent = "granted";`}
           </Script>
         </>
       ) : null}
     </>
   );
+}
+
+function withdrawClarity() {
+  const clarity = window.clarity;
+  if (typeof clarity === "function") {
+    // Documented denial clears Clarity cookies. Clarity then starts a
+    // cookieless session, so the tag is stopped and later requests are blocked.
+    clarity("consentv2", {
+      ad_Storage: "denied",
+      analytics_Storage: "denied",
+    });
+    clarity("stop");
+    document.documentElement.dataset.clarityConsent = "denied";
+  }
+
+  blockClarityNetwork();
+  lockClarity();
+  document
+    .querySelectorAll('script[src*="clarity.ms"], script#microsoft-clarity')
+    .forEach((node) => node.remove());
+  scheduleCookieSweep();
+}
+
+function lockClarity() {
+  window.__clarityBlocked = true;
+  Object.defineProperty(window, "clarity", {
+    configurable: true,
+    writable: false,
+    value: function clarityBlocked() {
+      // Discard later start/consent calls from the withdrawn session.
+    },
+  });
+}
+
+function unlockClarity() {
+  const descriptor = Object.getOwnPropertyDescriptor(window, "clarity");
+  if (descriptor && descriptor.writable === false) {
+    delete window.clarity;
+  }
+  window.__clarityBlocked = false;
+}
+
+let cookieSweepTimers: number[] = [];
+
+function scheduleCookieSweep() {
+  cancelCookieSweep();
+  cookieSweepTimers = [0, 400, 1200].map((delay) =>
+    window.setTimeout(clearAnalyticsCookies, delay),
+  );
+}
+
+function cancelCookieSweep() {
+  for (const timer of cookieSweepTimers) window.clearTimeout(timer);
+  cookieSweepTimers = [];
+}
+
+type ClarityNetworkGuard = {
+  fetch: typeof window.fetch;
+  beacon: typeof navigator.sendBeacon;
+  open: typeof XMLHttpRequest.prototype.open;
+  send: typeof XMLHttpRequest.prototype.send;
+};
+
+let clarityNetworkGuard: ClarityNetworkGuard | null = null;
+
+function requestIsClarity(input: unknown): boolean {
+  const value =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : typeof Request !== "undefined" && input instanceof Request
+          ? input.url
+          : "";
+  return value.includes("clarity.ms");
+}
+
+function blockClarityNetwork() {
+  if (clarityNetworkGuard) return;
+  const originalFetch = window.fetch.bind(window);
+  const originalBeacon = navigator.sendBeacon.bind(navigator);
+  const originalOpen = XMLHttpRequest.prototype.open;
+  const originalSend = XMLHttpRequest.prototype.send;
+  clarityNetworkGuard = {
+    fetch: window.fetch,
+    beacon: navigator.sendBeacon,
+    open: originalOpen,
+    send: originalSend,
+  };
+
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (requestIsClarity(input)) {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    return originalFetch(input, init);
+  }) as typeof window.fetch;
+
+  navigator.sendBeacon = ((url: string | URL, data?: BodyInit | null) => {
+    if (requestIsClarity(url)) return true;
+    return originalBeacon(url, data);
+  }) as typeof navigator.sendBeacon;
+
+  XMLHttpRequest.prototype.open = function clarityOpen(
+    method: string,
+    url: string | URL,
+    async?: boolean,
+    username?: string | null,
+    password?: string | null,
+  ) {
+    Object.defineProperty(this, "__clarityRequest", {
+      value: requestIsClarity(url),
+      configurable: true,
+    });
+    return originalOpen.call(
+      this,
+      method,
+      url,
+      async ?? true,
+      username,
+      password,
+    );
+  };
+
+  XMLHttpRequest.prototype.send = function claritySend(
+    body?: Document | XMLHttpRequestBodyInit | null,
+  ) {
+    if (
+      "__clarityRequest" in this &&
+      (this as XMLHttpRequest & { __clarityRequest?: boolean }).__clarityRequest
+    ) {
+      return;
+    }
+    return originalSend.call(this, body);
+  };
+}
+
+function restoreClarityNetwork() {
+  if (!clarityNetworkGuard) return;
+  window.fetch = clarityNetworkGuard.fetch;
+  navigator.sendBeacon = clarityNetworkGuard.beacon;
+  XMLHttpRequest.prototype.open = clarityNetworkGuard.open;
+  XMLHttpRequest.prototype.send = clarityNetworkGuard.send;
+  clarityNetworkGuard = null;
 }
 
 function clearAnalyticsCookies() {
