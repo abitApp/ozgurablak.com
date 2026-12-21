@@ -135,6 +135,12 @@ type ProjectCardPrototypeProps = {
    * ambient, CTA, or case-study popup (parent owns those).
    */
   embedded?: boolean;
+  /** Film-card copy used by Other Works instead of the story stack. */
+  cardCopy?: {
+    title: string;
+    meta: string;
+    description: string;
+  };
 };
 
 type StackCardProps = {
@@ -343,6 +349,7 @@ export function ProjectCardPrototype({
   ctaLabel = "Open case study",
   pager,
   embedded = false,
+  cardCopy,
 }: ProjectCardPrototypeProps) {
   const { allowed: analyticsAllowed } = useAnalyticsPermission();
   const defaultLayerId = project.layers[0]?.id ?? "context";
@@ -680,8 +687,22 @@ export function ProjectCardPrototype({
     return (
       <div className="flex h-full min-h-0 w-full flex-col">
         {thumbnailBlock}
-        <div className="flex min-h-0 flex-1 flex-col px-6 pb-2 pt-5 md:px-8">
-          {stackBlock}
+        <div className="flex min-h-0 flex-1 flex-col px-6 pb-2 pt-5 md:px-8 md:pt-6">
+          {cardCopy ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <h3 className="text-[clamp(1.35rem,2.4vw,1.85rem)] font-medium leading-snug tracking-tight text-ink lg:text-[1.5rem]">
+                {cardCopy.title}
+              </h3>
+              <p className="mt-2 text-[0.78rem] tracking-[0.08em] text-ink-muted uppercase">
+                {cardCopy.meta}
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted md:text-[0.95rem]">
+                {cardCopy.description}
+              </p>
+            </div>
+          ) : (
+            stackBlock
+          )}
         </div>
       </div>
     );

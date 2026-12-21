@@ -129,7 +129,6 @@ function CategoryCardSlider({
 
   const activeWork = works[index] ?? works[0];
   const openWork = modalWork ?? activeWork;
-  const activeAccent = activeWork?.accent ?? "rgba(200, 145, 80, 0.3)";
   const bridgedProject = bridgedStudy
     ? projects.find((item) => item.slug === bridgedStudy.slug)
     : undefined;
@@ -447,24 +446,12 @@ function CategoryCardSlider({
   if (!total || !activeWork) return null;
 
   return (
-    <div className="flex h-full min-w-0 w-full flex-col gap-3">
-      <p className="shrink-0 text-[0.7rem] tracking-[0.16em] text-ink-muted uppercase">
-        {category.label}
-      </p>
-
+    <div className="flex h-full min-w-0 w-full flex-col">
       <article
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.25rem] border border-line bg-surface shadow-[0_28px_70px_rgba(0,0,0,0.35)]"
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.25rem] border border-line bg-surface shadow-[0_28px_70px_rgba(0,0,0,0.35)] [container-type:inline-size]"
         onMouseEnter={() => onCardHoverChange?.(true)}
         onMouseLeave={() => onCardHoverChange?.(false)}
       >
-        <div
-          className="pointer-events-none absolute inset-0 opacity-55"
-          style={{
-            background: `radial-gradient(ellipse 48% 36% at 78% 18%, ${activeAccent}, transparent 70%)`,
-          }}
-          aria-hidden="true"
-        />
-
         <div className="relative z-10 min-h-0 min-w-0 flex-1 overflow-hidden">
           <div
             ref={trackRef}
@@ -508,6 +495,11 @@ function CategoryCardSlider({
                   stackInactiveExpanded
                   embedded
                   thumbnail={workThumbnail(work)}
+                  cardCopy={{
+                    title: work.title,
+                    meta: category.label,
+                    description: work.body,
+                  }}
                 />
               </div>
             ))}
@@ -521,7 +513,7 @@ function CategoryCardSlider({
                 aria-label={`Previous ${category.label}`}
                 disabled={!canPrev}
                 onClick={() => scrollByCard(-1)}
-                className="absolute top-1/2 left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35"
+                className="absolute top-[37.5cqw] left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <span aria-hidden="true" className="text-sm leading-none">
                   ←
@@ -533,7 +525,7 @@ function CategoryCardSlider({
                 aria-label={`Next ${category.label}`}
                 disabled={!canNext}
                 onClick={() => scrollByCard(1)}
-                className="absolute top-1/2 right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35"
+                className="absolute top-[37.5cqw] right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <span aria-hidden="true" className="text-sm leading-none">
                   →
