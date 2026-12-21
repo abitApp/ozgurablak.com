@@ -36,11 +36,12 @@ export function Contact() {
       <div className="mx-auto flex max-w-[72rem] flex-col gap-10 md:flex-row md:items-center md:justify-between md:gap-10 lg:gap-16">
         <h2
           id="contact-heading"
-          className="min-w-0 max-w-[22ch] shrink text-[clamp(1.65rem,4vw,3rem)] font-semibold leading-[1.28] tracking-tight text-ink text-balance"
+          className="min-w-0 shrink text-[min(2rem,calc((100vw-2.5rem)/15.5))] font-semibold leading-[1.28] tracking-tight text-ink"
         >
-          Need a Senior or Lead Designer?
-          <br />
-          <span style={{ color: CONTACT_BLUE }}>Say hello.</span>
+          <span className="block whitespace-nowrap">Need a Senior or Lead Designer?</span>
+          <span className="block whitespace-nowrap" style={{ color: CONTACT_BLUE }}>
+            Say hello.
+          </span>
         </h2>
 
         <div className="flex min-w-0 flex-col gap-5 md:items-end">
