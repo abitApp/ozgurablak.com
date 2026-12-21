@@ -15,7 +15,13 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-VTZ4NEKD2K";
 const CLARITY_ID = "xer0ubl8wt";
 const DEBUG_MODE = process.env.NEXT_PUBLIC_ANALYTICS_DEBUG === "true";
 
-const SECTION_IDS = ["work", "my-products", "about", "contact"] as const;
+const SECTION_IDS = [
+  "work",
+  "my-products",
+  "films",
+  "about",
+  "contact",
+] as const;
 
 declare global {
   interface Window {

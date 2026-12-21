@@ -30,6 +30,7 @@ export const navItems: Array<{
     href: "#my-products",
     separator: true,
   },
+  { label: "FILMS", href: "#films", separator: true },
   { label: "ABOUT", href: "#about", separator: true },
   { label: "CONNECT", href: "#contact", separator: true },
 ];

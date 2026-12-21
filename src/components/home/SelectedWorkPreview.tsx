@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { CreativeFilms } from "@/components/home/CreativeFilms";
 import { ImagePlaceholder } from "@/components/work/ImagePlaceholder";
 import { WorkCarousel } from "@/components/work/WorkCarousel";
 import { faldiumCard, faldiumProject } from "@/content/home";
@@ -243,6 +244,8 @@ export function SelectedWorkPreview() {
 
         <OtherWorksSlider categories={otherWorksCategories} />
       </div>
+
+      <CreativeFilms />
 
       {faldiumMounted ? (
         <CaseStudyPopup

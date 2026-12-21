@@ -120,3 +120,23 @@ export function trackContactClick(payload: ContactClickPayload) {
 export function trackExternalLinkClick(payload: ExternalLinkPayload) {
   sendAnalyticsEvent("external_link_click", payload);
 }
+
+export type FilmAnalyticsPayload = {
+  film_id: string;
+  film_title: string;
+};
+
+/** Fire when a Creative Films modal opens. */
+export function trackFilmOpen(payload: FilmAnalyticsPayload) {
+  sendAnalyticsEvent("film_open", payload);
+}
+
+/** Fire only when the YouTube player reports PLAYING. */
+export function trackFilmPlay(payload: FilmAnalyticsPayload) {
+  sendAnalyticsEvent("film_play", payload);
+}
+
+/** Fire only when the YouTube player reports ENDED. */
+export function trackFilmComplete(payload: FilmAnalyticsPayload) {
+  sendAnalyticsEvent("film_complete", payload);
+}
