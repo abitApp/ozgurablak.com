@@ -24,8 +24,8 @@ export default function PrivacyPage() {
         <p className="mt-6 max-w-[42rem] text-base leading-relaxed text-ink-muted">
           This portfolio does not load optional analytics until you accept
           them. You can reject or withdraw consent without losing any site
-          functionality. Film players from YouTube stay unloaded until you
-          choose to load them.
+          functionality.           Film players from YouTube stay unloaded until you
+          press Play on a film thumbnail.
         </p>
 
         <div className="mt-12 space-y-10 text-[0.98rem] leading-[1.75] text-ink-muted">
@@ -134,12 +134,13 @@ export default function PrivacyPage() {
               <p>
                 Creative Films on this portfolio are hosted on YouTube. The
                 site shows a local thumbnail and a short notice first. A
-                YouTube player is requested only after you choose{" "}
-                <strong className="text-ink">Load YouTube player</strong>.
-                Until then, this site does not contact YouTube for that film.
+                YouTube player is requested only after you press{" "}
+                <strong className="text-ink">Play</strong> on a film
+                thumbnail. Until then, this site does not contact YouTube for
+                that film.
               </p>
               <p>
-                After you load a player, the embed is requested from{" "}
+                After you press Play, the embed is requested from{" "}
                 <code>youtube-nocookie.com</code>, Google’s privacy-enhanced
                 YouTube embed domain. Google may process technical data needed
                 to deliver the player, such as your IP address, browser and
@@ -156,11 +157,11 @@ export default function PrivacyPage() {
                 .
               </p>
               <p>
-                Loading a film player is a separate choice from optional
-                Google Analytics and Microsoft Clarity. Rejecting analytics
-                does not load YouTube, and loading a film does not turn
-                analytics on. Closing the film stops playback and removes the
-                player from the page.
+                Playing a film is a separate choice from optional Google
+                Analytics and Microsoft Clarity. Rejecting analytics does not
+                load YouTube, and playing a film does not turn analytics on.
+                Closing the film stops playback and removes the player from
+                the page.
               </p>
             </div>
           </section>

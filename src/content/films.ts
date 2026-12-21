@@ -23,11 +23,6 @@ export type CreativeFilm = {
   youtubeUrl: string;
   youtubeId: string;
   thumbnail: FilmThumbnail;
-  /** Optional play-icon anchor as percentages of the 16:9 frame. Default is center. */
-  playIcon?: {
-    left: string;
-    top: string;
-  };
 };
 
 export const creativeFilmsCopy = {
@@ -54,10 +49,6 @@ export const creativeFilms: CreativeFilm[] = [
       alt: "HepsiLezzetli — a man on a sofa with a dog and a cat, looking at a laptop on the coffee table",
       width: 1024,
       height: 576,
-    },
-    playIcon: {
-      left: "50%",
-      top: "79%",
     },
   },
   {

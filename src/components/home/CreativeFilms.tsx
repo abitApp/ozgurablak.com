@@ -2,18 +2,13 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import {
   creativeFilms,
   creativeFilmsCopy,
   type CreativeFilm,
 } from "@/content/films";
+import { FilmModal } from "@/components/home/FilmModal";
 import { trackFilmOpen } from "@/lib/analytics";
-
-const FilmModal = dynamic(
-  () => import("@/components/home/FilmModal").then((mod) => mod.FilmModal),
-  { ssr: false },
-);
 
 const MODAL_FADE_MS = 320;
 
@@ -56,7 +51,7 @@ function FilmCard({
           type="button"
           className="flex h-full min-h-0 w-full cursor-pointer flex-col text-left outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
           onClick={() => onOpen(film)}
-          aria-label={`Play ${film.title}`}
+          aria-label={`Play ${film.title}. Loads an external YouTube player.`}
         >
           <div className="relative aspect-video w-full overflow-hidden bg-[#0c0907]">
             {film.thumbnail.kind === "image" ? (
@@ -80,23 +75,15 @@ function FilmCard({
               className="pointer-events-none absolute inset-0 bg-black/20"
               aria-hidden="true"
             />
-            <div
-              className={`pointer-events-none absolute ${
-                film.playIcon
-                  ? "-translate-x-1/2 -translate-y-1/2"
-                  : "inset-0 flex items-center justify-center"
-              }`}
-              style={
-                film.playIcon
-                  ? { left: film.playIcon.left, top: film.playIcon.top }
-                  : undefined
-              }
-            >
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <PlayIcon />
             </div>
           </div>
+          <p className="px-6 pt-3 text-[0.75rem] leading-snug text-ink-muted md:px-7">
+            Play loads an external YouTube player.
+          </p>
 
-          <div className="flex min-h-0 flex-1 flex-col px-6 pt-5 pb-6 md:px-7 md:pt-6 md:pb-7">
+          <div className="flex min-h-0 flex-1 flex-col px-6 pt-3 pb-6 md:px-7 md:pt-3 md:pb-7">
             <h3 className="text-[1.2rem] font-medium leading-snug tracking-tight text-ink md:text-[1.28rem]">
               {film.title}
             </h3>

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -13,9 +12,14 @@ import type { CreativeFilm } from "@/content/films";
 import { trackFilmComplete, trackFilmPlay } from "@/lib/analytics";
 
 const FADE_MS = 300;
+const AUTOPLAY_CHECK_MS = 1800;
 
 type FilmYTPlayer = {
+  playVideo: () => void;
   pauseVideo: () => void;
+  unMute: () => void;
+  isMuted: () => boolean;
+  getPlayerState: () => number;
   destroy: () => void;
 };
 
@@ -24,11 +28,20 @@ type FilmYTNamespace = {
     element: HTMLElement | string,
     options?: {
       events?: {
+        onReady?: (event: { target: FilmYTPlayer }) => void;
         onStateChange?: (event: { data: number }) => void;
+        onError?: () => void;
       };
     },
   ) => FilmYTPlayer;
-  PlayerState: { PLAYING: number; ENDED: number };
+  PlayerState: {
+    UNSTARTED: number;
+    ENDED: number;
+    PLAYING: number;
+    PAUSED: number;
+    BUFFERING: number;
+    CUED: number;
+  };
 };
 
 function getFocusable(root: HTMLElement) {
@@ -81,31 +94,7 @@ function youtubeNocookieSrc(videoId: string) {
     typeof window !== "undefined"
       ? `&origin=${encodeURIComponent(window.location.origin)}`
       : "";
-  return `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0&playsinline=1&autoplay=0${origin}`;
-}
-
-function FilmPoster({ film }: { film: CreativeFilm }) {
-  return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-[1.1rem] border border-[#43362F] bg-[#211B18]">
-      {film.thumbnail.kind === "image" ? (
-        <Image
-          src={film.thumbnail.src}
-          alt={film.thumbnail.alt}
-          width={film.thumbnail.width}
-          height={film.thumbnail.height}
-          sizes="(max-width: 768px) 92vw, min(64rem, 100vw)"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-          draggable={false}
-        />
-      ) : (
-        <div
-          id={`${film.thumbnail.id}-modal`}
-          className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(200,145,80,0.16),transparent_70%),linear-gradient(160deg,#1a1511,#0c0907)]"
-          aria-hidden="true"
-        />
-      )}
-    </div>
-  );
+  return `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0&playsinline=1&autoplay=1${origin}`;
 }
 
 export function FilmModal({
@@ -120,15 +109,18 @@ export function FilmModal({
   const dialogId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const playSoundBtnRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const playerRef = useRef<FilmYTPlayer | null>(null);
   const playedRef = useRef(false);
   const completedRef = useRef(false);
+  const playerErrorRef = useRef(false);
 
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [playerRequested, setPlayerRequested] = useState(false);
+  const [needsSoundGesture, setNeedsSoundGesture] = useState(false);
+  const [embedNonce, setEmbedNonce] = useState(0);
 
   const stopPlayback = useCallback(() => {
     try {
@@ -152,13 +144,39 @@ export function FilmModal({
     onClose();
   }, [onClose, stopPlayback]);
 
+  const playWithSound = useCallback(() => {
+    const player = playerRef.current;
+    try {
+      player?.unMute();
+      player?.playVideo();
+    } catch {
+      // Fall through to a fresh embed request with this click as the gesture.
+    }
+
+    window.setTimeout(() => {
+      let playing = false;
+      try {
+        playing = playerRef.current?.getPlayerState() === 1;
+      } catch {
+        playing = false;
+      }
+      if (playing) {
+        setNeedsSoundGesture(false);
+        return;
+      }
+      setEmbedNonce(Date.now());
+    }, 250);
+  }, []);
+
   useEffect(() => {
     if (open) {
       openerRef.current = document.activeElement as HTMLElement | null;
       playedRef.current = false;
       completedRef.current = false;
+      playerErrorRef.current = false;
       const mountId = window.setTimeout(() => {
-        setPlayerRequested(false);
+        setNeedsSoundGesture(false);
+        setEmbedNonce(0);
         setMounted(true);
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => setVisible(true));
@@ -173,7 +191,8 @@ export function FilmModal({
     }, 0);
     const timer = window.setTimeout(() => {
       setMounted(false);
-      setPlayerRequested(false);
+      setNeedsSoundGesture(false);
+      setEmbedNonce(0);
       const opener = openerRef.current;
       if (opener && typeof opener.focus === "function") {
         opener.focus();
@@ -192,9 +211,9 @@ export function FilmModal({
   }, [mounted, visible]);
 
   useEffect(() => {
-    if (!playerRequested) return;
-    closeBtnRef.current?.focus();
-  }, [playerRequested]);
+    if (!needsSoundGesture) return;
+    playSoundBtnRef.current?.focus();
+  }, [needsSoundGesture]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -203,8 +222,6 @@ export function FilmModal({
       window.setTimeout(() => {
         const iframe = iframeRef.current;
         if (!iframe || document.activeElement !== iframe) return;
-        // Cross-origin YouTube iframes swallow keydown, so Escape and Tab
-        // would otherwise stop working after a click in the player.
         dialogRef.current?.focus();
       }, 0);
     };
@@ -250,21 +267,62 @@ export function FilmModal({
   }, [mounted, handleClose]);
 
   useEffect(() => {
-    if (!playerRequested) return;
+    if (!mounted) return;
     const iframe = iframeRef.current;
     if (!iframe) return;
 
     let cancelled = false;
+    let autoplayTimer = 0;
+
+    const markPlaying = () => {
+      playedRef.current = true;
+      setNeedsSoundGesture(false);
+      trackFilmPlay({ film_id: film.id, film_title: film.title });
+    };
+
+    const scheduleAutoplayCheck = () => {
+      window.clearTimeout(autoplayTimer);
+      autoplayTimer = window.setTimeout(() => {
+        if (cancelled || playedRef.current || playerErrorRef.current) return;
+        let state: number | null = null;
+        try {
+          state = playerRef.current?.getPlayerState() ?? null;
+        } catch {
+          state = null;
+        }
+        if (state === 1) {
+          let muted = false;
+          try {
+            muted = Boolean(playerRef.current?.isMuted());
+          } catch {
+            muted = false;
+          }
+          if (!playedRef.current) markPlaying();
+          if (muted) setNeedsSoundGesture(true);
+          return;
+        }
+        setNeedsSoundGesture(true);
+      }, AUTOPLAY_CHECK_MS);
+    };
 
     void loadYouTubeIframeApi()
       .then((YT) => {
         if (cancelled || !iframeRef.current) return;
         playerRef.current = new YT.Player(iframeRef.current, {
           events: {
+            onReady: (event) => {
+              if (cancelled) return;
+              try {
+                event.target.unMute();
+                event.target.playVideo();
+              } catch {
+                // Autoplay may still start from the embed URL.
+              }
+              scheduleAutoplayCheck();
+            },
             onStateChange: (event) => {
               if (event.data === YT.PlayerState.PLAYING && !playedRef.current) {
-                playedRef.current = true;
-                trackFilmPlay({ film_id: film.id, film_title: film.title });
+                markPlaying();
               }
               if (event.data === YT.PlayerState.ENDED && !completedRef.current) {
                 completedRef.current = true;
@@ -274,19 +332,25 @@ export function FilmModal({
                 });
               }
             },
+            onError: () => {
+              playerErrorRef.current = true;
+              setNeedsSoundGesture(false);
+            },
           },
         });
       })
       .catch(() => {
-        // Playback can still start from the iframe controls; skip play/complete
-        // events when the API is unavailable rather than guessing.
+        if (!cancelled) scheduleAutoplayCheck();
       });
+
+    scheduleAutoplayCheck();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(autoplayTimer);
       stopPlayback();
     };
-  }, [playerRequested, film.id, film.title, stopPlayback]);
+  }, [mounted, embedNonce, film.id, film.title, film.youtubeId, stopPlayback]);
 
   if (!mounted) return null;
 
@@ -352,69 +416,32 @@ export function FilmModal({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
-          {playerRequested ? (
-            <div className="relative mx-auto aspect-video w-[min(100%,calc((100dvh-24rem)*16/9))] overflow-hidden rounded-[1.1rem] border border-[#43362F] bg-[#211B18]">
-              <iframe
-                ref={iframeRef}
-                title={`${film.title} player`}
-                src={youtubeNocookieSrc(film.youtubeId)}
-                className="absolute inset-0 h-full w-full max-w-full border-0"
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-                tabIndex={-1}
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="relative mx-auto w-[min(100%,calc((100dvh-24rem)*16/9))]">
-                <FilmPoster film={film} />
+          <div className="relative mx-auto aspect-video w-[min(100%,calc((100dvh-24rem)*16/9))] overflow-hidden rounded-[1.1rem] border border-[#43362F] bg-[#211B18]">
+            <iframe
+              ref={iframeRef}
+              title={`${film.title} player`}
+              src={`${youtubeNocookieSrc(film.youtubeId)}${
+                embedNonce ? `&gesture=${embedNonce}` : ""
+              }`}
+              className="absolute inset-0 h-full w-full max-w-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              tabIndex={-1}
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+            {needsSoundGesture ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/55 p-4">
                 <button
+                  ref={playSoundBtnRef}
                   type="button"
-                  onClick={() => setPlayerRequested(true)}
-                  className="absolute inset-0 cursor-pointer rounded-[1.1rem] bg-black/25 transition-colors hover:bg-black/35"
-                  aria-label={`Load YouTube player for ${film.title}`}
+                  onClick={playWithSound}
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/35 bg-black/70 px-5 text-sm font-medium tracking-wide text-white transition-colors hover:border-white/60 hover:bg-black/85"
                 >
-                  <span
-                    className={`absolute inline-flex size-16 items-center justify-center rounded-full border border-white/30 bg-black/50 text-white/90 ${
-                      film.playIcon
-                        ? "-translate-x-1/2 -translate-y-1/2"
-                        : "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-                    }`}
-                    style={
-                      film.playIcon
-                        ? { left: film.playIcon.left, top: film.playIcon.top }
-                        : undefined
-                    }
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="ml-0.5 size-7 fill-current"
-                      aria-hidden="true"
-                    >
-                      <path d="M8.4 5.8v12.4L19 12 8.4 5.8z" />
-                    </svg>
-                  </span>
+                  Play with sound
                 </button>
               </div>
-              <div className="rounded-[1.1rem] border border-[#43362F] bg-[#211B18] px-4 py-4 sm:px-5">
-                <p className="text-[0.9rem] leading-[1.6] text-[#F3EEE8]">
-                  This film is hosted on YouTube. The player loads only after
-                  you choose to continue. Loading it contacts YouTube
-                  (youtube-nocookie.com) and may allow Google to process
-                  technical data such as your IP address. This choice is
-                  separate from optional analytics.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPlayerRequested(true)}
-                  className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-ink/40 px-5 text-sm font-medium tracking-wide text-ink transition-colors hover:border-accent hover:bg-accent hover:text-[#0c0907]"
-                >
-                  Load YouTube player
-                </button>
-              </div>
-            </div>
-          )}
+            ) : null}
+          </div>
 
           <p className="mt-5 max-w-[42rem] text-[0.95rem] leading-[1.65] text-[#F3EEE8]">
             {film.description}
