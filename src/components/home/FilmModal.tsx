@@ -347,10 +347,21 @@ export function FilmModal({
                 <button
                   type="button"
                   onClick={() => setPlayerRequested(true)}
-                  className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-[1.1rem] bg-black/25 transition-colors hover:bg-black/35"
+                  className="absolute inset-0 cursor-pointer rounded-[1.1rem] bg-black/25 transition-colors hover:bg-black/35"
                   aria-label={`Load YouTube player for ${film.title}`}
                 >
-                  <span className="inline-flex size-16 items-center justify-center rounded-full border border-white/30 bg-black/50 text-white/90">
+                  <span
+                    className={`absolute inline-flex size-16 items-center justify-center rounded-full border border-white/30 bg-black/50 text-white/90 ${
+                      film.playIcon
+                        ? "-translate-x-1/2 -translate-y-1/2"
+                        : "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                    }`}
+                    style={
+                      film.playIcon
+                        ? { left: film.playIcon.left, top: film.playIcon.top }
+                        : undefined
+                    }
+                  >
                     <svg
                       viewBox="0 0 24 24"
                       className="ml-0.5 size-7 fill-current"

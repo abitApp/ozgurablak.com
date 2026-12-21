@@ -80,7 +80,18 @@ function FilmCard({
               className="pointer-events-none absolute inset-0 bg-black/20"
               aria-hidden="true"
             />
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div
+              className={`pointer-events-none absolute ${
+                film.playIcon
+                  ? "-translate-x-1/2 -translate-y-1/2"
+                  : "inset-0 flex items-center justify-center"
+              }`}
+              style={
+                film.playIcon
+                  ? { left: film.playIcon.left, top: film.playIcon.top }
+                  : undefined
+              }
+            >
               <PlayIcon />
             </div>
           </div>
