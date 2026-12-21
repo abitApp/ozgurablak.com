@@ -603,7 +603,7 @@ export function OtherWorksSlider({ categories }: OtherWorksSliderProps) {
   if (!categories.length) return null;
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-3">
+    <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-2 lg:grid-cols-3">
       {categories.map((category) => {
         const dimOthers =
           hoveredId !== null && hoveredId !== category.id;

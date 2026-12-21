@@ -585,12 +585,16 @@ export function ProjectCardPrototype({
     </div>
   );
 
+  const thumbnailFrameClass = embedded
+    ? "relative aspect-video w-full shrink-0 overflow-hidden bg-[#0c0907]"
+    : "relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907]";
+
   const thumbnailBlock = thumbnail?.placeholder ? (
-    <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem]">
+    <div className={thumbnailFrameClass}>
       <ImagePlaceholder
         id={thumbnail.placeholder.id}
         description={thumbnail.placeholder.description}
-        aspectRatio="4 / 3"
+        aspectRatio={embedded ? "16 / 9" : "4 / 3"}
       />
       <div
         className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"
@@ -599,8 +603,8 @@ export function ProjectCardPrototype({
     </div>
   ) : thumbnail?.src ? (
     <div
-      className={`relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907] ${
-        thumbnail.framed ? "border border-white/5" : ""
+      className={`${thumbnailFrameClass} ${
+        !embedded && thumbnail.framed ? "border border-white/5" : ""
       }`}
     >
       <Image
@@ -615,7 +619,11 @@ export function ProjectCardPrototype({
             ? "object-contain object-center"
             : "object-cover object-top"
         }`}
-        sizes="(max-width: 768px) 90vw, 25vw"
+        sizes={
+          embedded
+            ? "(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 30vw"
+            : "(max-width: 768px) 90vw, 25vw"
+        }
       />
       <div
         className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"
@@ -670,9 +678,11 @@ export function ProjectCardPrototype({
 
   if (embedded) {
     return (
-      <div className="flex h-full min-h-0 w-full flex-col gap-5 px-6 pb-2 pt-6 md:px-8 md:pt-8">
+      <div className="flex h-full min-h-0 w-full flex-col">
         {thumbnailBlock}
-        {stackBlock}
+        <div className="flex min-h-0 flex-1 flex-col px-6 pb-2 pt-5 md:px-8">
+          {stackBlock}
+        </div>
       </div>
     );
   }
