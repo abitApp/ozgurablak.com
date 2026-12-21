@@ -53,55 +53,57 @@ function FilmCard({
           onClick={() => onOpen(film)}
           aria-label={`Play ${film.title}. Loads an external YouTube player.`}
         >
-          <div className="relative aspect-video w-full overflow-hidden bg-[#0c0907]">
-            {film.thumbnail.kind === "image" ? (
-              <Image
-                src={film.thumbnail.src}
-                alt=""
-                width={film.thumbnail.width}
-                height={film.thumbnail.height}
-                sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 22rem"
-                className="h-full w-full object-cover object-center"
-                draggable={false}
-              />
-            ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pb-6 pt-6 md:px-8 md:pb-8 md:pt-8">
+            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907]">
+              {film.thumbnail.kind === "image" ? (
+                <Image
+                  src={film.thumbnail.src}
+                  alt=""
+                  width={film.thumbnail.width}
+                  height={film.thumbnail.height}
+                  sizes="(max-width: 767px) calc(92vw - 3rem), (max-width: 1023px) calc(46vw - 4rem), 18rem"
+                  className="h-full w-full select-none object-cover object-center [-webkit-user-drag:none]"
+                  draggable={false}
+                />
+              ) : (
+                <div
+                  id={film.thumbnail.id}
+                  className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(200,145,80,0.16),transparent_70%),linear-gradient(160deg,#1a1511,#0c0907)]"
+                  aria-hidden="true"
+                />
+              )}
               <div
-                id={film.thumbnail.id}
-                className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(200,145,80,0.16),transparent_70%),linear-gradient(160deg,#1a1511,#0c0907)]"
+                className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"
                 aria-hidden="true"
               />
-            )}
-            <div
-              className="pointer-events-none absolute inset-0 bg-black/20"
-              aria-hidden="true"
-            />
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <PlayIcon />
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <PlayIcon />
+              </div>
             </div>
-          </div>
-          <p className="px-6 pt-3 text-[0.75rem] leading-snug text-ink-muted md:px-7">
-            Play loads an external YouTube player.
-          </p>
+            <p className="text-[0.75rem] leading-snug text-ink-muted">
+              Play loads an external YouTube player.
+            </p>
 
-          <div className="flex min-h-0 flex-1 flex-col px-6 pt-3 pb-6 md:px-7 md:pt-3 md:pb-7">
-            <h3 className="text-[1.2rem] font-medium leading-snug tracking-tight text-ink md:text-[1.28rem]">
-              {film.title}
-            </h3>
-            {film.subtitle ? (
-              <p className="mt-1.5 text-sm leading-snug text-ink-muted">
-                {film.subtitle}
+            <div className="flex min-h-0 flex-1 flex-col">
+              <h3 className="text-[1.408rem] font-medium leading-snug tracking-tight text-ink md:text-[1.933rem]">
+                {film.title}
+              </h3>
+              {film.subtitle ? (
+                <p className="mt-1.5 text-sm leading-snug text-ink-muted">
+                  {film.subtitle}
+                </p>
+              ) : null}
+              <p className="mt-2 text-[0.78rem] tracking-[0.08em] text-ink-muted uppercase">
+                {film.category}
+                <span aria-hidden="true"> · </span>
+                <span className="tabular-nums tracking-normal normal-case">
+                  {film.duration}
+                </span>
               </p>
-            ) : null}
-            <p className="mt-2 text-[0.78rem] tracking-[0.08em] text-ink-muted uppercase">
-              {film.category}
-              <span aria-hidden="true"> · </span>
-              <span className="tabular-nums tracking-normal normal-case">
-                {film.duration}
-              </span>
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-ink-muted md:text-[0.95rem]">
-              {film.description}
-            </p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted md:text-[0.95rem]">
+                {film.description}
+              </p>
+            </div>
           </div>
         </button>
       </article>
