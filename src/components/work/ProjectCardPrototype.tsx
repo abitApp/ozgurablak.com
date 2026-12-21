@@ -586,7 +586,7 @@ export function ProjectCardPrototype({
   );
 
   const thumbnailFrameClass = embedded
-    ? "relative aspect-video w-full shrink-0 overflow-hidden bg-[#0c0907]"
+    ? "relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#0c0907]"
     : "relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907]";
 
   const thumbnailBlock = thumbnail?.placeholder ? (
@@ -594,7 +594,7 @@ export function ProjectCardPrototype({
       <ImagePlaceholder
         id={thumbnail.placeholder.id}
         description={thumbnail.placeholder.description}
-        aspectRatio={embedded ? "16 / 9" : "4 / 3"}
+        aspectRatio="4 / 3"
       />
       <div
         className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"

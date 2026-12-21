@@ -53,7 +53,7 @@ function FilmCard({
           onClick={() => onOpen(film)}
           aria-label={`Play ${film.title}. Loads an external YouTube player.`}
         >
-          <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0c0907]">
+          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#0c0907]">
             {film.thumbnail.kind === "image" ? (
               <Image
                 src={film.thumbnail.src}
