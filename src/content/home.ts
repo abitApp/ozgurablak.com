@@ -8,9 +8,6 @@ export const site = {
 export const contact = {
   email: site.email,
   linkedinUrl: "https://www.linkedin.com/in/ozgurablak/",
-  /** WhatsApp username (opens app / WhatsApp Web). */
-  whatsappUsername: "o.ablak",
-  whatsappUrl: "https://wa.me/o.ablak",
   /** Hosted PDF in /public — opens in a new tab. */
   cvUrl: "/Ozgur_Ablak_Resume.pdf",
 };
