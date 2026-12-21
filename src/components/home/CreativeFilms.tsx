@@ -53,33 +53,33 @@ function FilmCard({
           onClick={() => onOpen(film)}
           aria-label={`Play ${film.title}. Loads an external YouTube player.`}
         >
-          <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pb-6 pt-6 md:px-8 md:pb-8 md:pt-8">
-            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907]">
-              {film.thumbnail.kind === "image" ? (
-                <Image
-                  src={film.thumbnail.src}
-                  alt=""
-                  width={film.thumbnail.width}
-                  height={film.thumbnail.height}
-                  sizes="(max-width: 767px) calc(92vw - 3rem), (max-width: 1023px) calc(46vw - 4rem), 18rem"
-                  className="h-full w-full select-none object-cover object-center [-webkit-user-drag:none]"
-                  draggable={false}
-                />
-              ) : (
-                <div
-                  id={film.thumbnail.id}
-                  className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(200,145,80,0.16),transparent_70%),linear-gradient(160deg,#1a1511,#0c0907)]"
-                  aria-hidden="true"
-                />
-              )}
+          <div className="relative aspect-[2000/1089] w-full shrink-0 overflow-hidden bg-[#0c0907]">
+            {film.thumbnail.kind === "image" ? (
+              <Image
+                src={film.thumbnail.src}
+                alt=""
+                width={film.thumbnail.width}
+                height={film.thumbnail.height}
+                sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 30vw"
+                className="h-full w-full select-none object-cover object-center [-webkit-user-drag:none]"
+                draggable={false}
+              />
+            ) : (
               <div
-                className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"
+                id={film.thumbnail.id}
+                className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(200,145,80,0.16),transparent_70%),linear-gradient(160deg,#1a1511,#0c0907)]"
                 aria-hidden="true"
               />
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <PlayIcon />
-              </div>
+            )}
+            <div
+              className="pointer-events-none absolute inset-0 bg-black/20"
+              aria-hidden="true"
+            />
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <PlayIcon />
             </div>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pb-6 pt-5 md:px-8 md:pb-8 md:pt-6">
             <p className="text-[0.75rem] leading-snug text-ink-muted">
               Play loads an external YouTube player.
             </p>

@@ -135,6 +135,13 @@ type ProjectCardPrototypeProps = {
    * ambient, CTA, or case-study popup (parent owns those).
    */
   embedded?: boolean;
+  /** Film-card copy used by Other Works instead of the story stack. */
+  cardCopy?: {
+    note?: string;
+    title: string;
+    meta: string;
+    description: string;
+  };
 };
 
 type StackCardProps = {
@@ -343,6 +350,7 @@ export function ProjectCardPrototype({
   ctaLabel = "Open case study",
   pager,
   embedded = false,
+  cardCopy,
 }: ProjectCardPrototypeProps) {
   const { allowed: analyticsAllowed } = useAnalyticsPermission();
   const defaultLayerId = project.layers[0]?.id ?? "context";
@@ -585,8 +593,12 @@ export function ProjectCardPrototype({
     </div>
   );
 
+  const thumbnailFrameClass = embedded
+    ? "relative h-[calc((100cqw-3rem)*3/4)] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907] md:h-[calc((100cqw-4rem)*3/4)]"
+    : "relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907]";
+
   const thumbnailBlock = thumbnail?.placeholder ? (
-    <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem]">
+    <div className={thumbnailFrameClass}>
       <ImagePlaceholder
         id={thumbnail.placeholder.id}
         description={thumbnail.placeholder.description}
@@ -599,7 +611,7 @@ export function ProjectCardPrototype({
     </div>
   ) : thumbnail?.src ? (
     <div
-      className={`relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907] ${
+      className={`${thumbnailFrameClass} ${
         thumbnail.framed ? "border border-white/5" : ""
       }`}
     >
@@ -670,9 +682,32 @@ export function ProjectCardPrototype({
 
   if (embedded) {
     return (
-      <div className="flex h-full min-h-0 w-full flex-col gap-5 px-6 pb-2 pt-6 md:px-8 md:pt-8">
-        {thumbnailBlock}
-        {stackBlock}
+      <div className="flex h-full min-h-0 w-full flex-col [container-type:inline-size]">
+        <div className="px-3 pt-3 md:px-4 md:pt-4">{thumbnailBlock}</div>
+        <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 md:px-8 md:pt-6">
+          {cardCopy ? (
+            <>
+              {cardCopy.note ? (
+                <p className="text-[0.75rem] leading-snug text-ink-muted">
+                  {cardCopy.note}
+                </p>
+              ) : null}
+              <div className="flex min-h-0 flex-1 flex-col">
+                <h3 className="text-[clamp(1.35rem,2.4vw,1.85rem)] font-medium leading-snug tracking-tight text-ink lg:text-[1.5rem]">
+                  {cardCopy.title}
+                </h3>
+                <p className="mt-2 text-[0.78rem] tracking-[0.08em] text-ink-muted uppercase">
+                  {cardCopy.meta}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted md:text-[0.95rem]">
+                  {cardCopy.description}
+                </p>
+              </div>
+            </>
+          ) : (
+            stackBlock
+          )}
+        </div>
       </div>
     );
   }
