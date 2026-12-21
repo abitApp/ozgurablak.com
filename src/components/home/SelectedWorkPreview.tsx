@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { CreativeFilms } from "@/components/home/CreativeFilms";
 import { ImagePlaceholder } from "@/components/work/ImagePlaceholder";
 import { WorkCarousel } from "@/components/work/WorkCarousel";
 import { faldiumCard, faldiumProject } from "@/content/home";
@@ -225,6 +226,8 @@ export function SelectedWorkPreview() {
           </div>
         </article>
       </div>
+
+      <CreativeFilms />
 
       <div className="mx-auto mt-20 max-w-[72rem] md:mt-28">
         <div className="mb-10 max-w-2xl md:mb-14">

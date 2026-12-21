@@ -47,7 +47,7 @@ export function SiteHeader() {
 
   // 2px smaller than previous clamp(0.95rem … 1.125rem)
   const linkClass =
-    "cursor-pointer text-[clamp(calc(0.95rem-2px),1.4vw,calc(1.125rem-2px))] font-normal tracking-[0.04em] text-white/90 uppercase transition-opacity hover:opacity-70";
+    "cursor-pointer whitespace-nowrap text-[clamp(calc(0.95rem-2px),1.4vw,calc(1.125rem-2px))] font-normal tracking-[0.04em] text-white/90 uppercase transition-opacity hover:opacity-70";
 
   const openPopup = (label: string) => {
     setMenuOpen(false);
@@ -73,7 +73,7 @@ export function SiteHeader() {
           </a>
 
           <nav
-            className="hidden items-center gap-x-3 md:flex lg:gap-x-4"
+            className="hidden items-center gap-x-3 lg:flex lg:gap-x-4"
             aria-label="Primary"
           >
             {navItems.map((item) => (
@@ -118,7 +118,7 @@ export function SiteHeader() {
 
           <button
             type="button"
-            className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/40 px-3 text-sm font-medium tracking-[0.04em] uppercase md:hidden"
+            className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/40 px-3 text-sm font-medium tracking-[0.04em] uppercase lg:hidden"
             aria-expanded={menuOpen}
             aria-controls={menuId}
             onClick={() => setMenuOpen((value) => !value)}
@@ -130,7 +130,7 @@ export function SiteHeader() {
         {menuOpen ? (
           <div
             id={menuId}
-            className="border-t border-white/15 bg-black/95 px-5 py-6 text-white/90 md:hidden"
+            className="border-t border-white/15 bg-black/95 px-5 py-6 text-white/90 lg:hidden"
           >
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {navItems.map((item) =>
