@@ -85,7 +85,7 @@ function FilmCard({
             </p>
 
             <div className="flex min-h-0 flex-1 flex-col">
-              <h3 className="text-[1.408rem] font-medium leading-snug tracking-tight text-ink md:text-[1.933rem]">
+              <h3 className="text-[clamp(1.35rem,2.4vw,1.85rem)] font-medium leading-snug tracking-tight text-ink lg:text-[1.5rem]">
                 {film.title}
               </h3>
               {film.subtitle ? (
