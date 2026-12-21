@@ -9,9 +9,13 @@ import {
   type CSSProperties,
 } from "react";
 
-const STIMULATION = 1.25;
-const NOVELTY = -0.13;
+const STIMULATION_FROM = 1.25;
+const STIMULATION_TO = 1.42;
+const NOVELTY_FROM = -0.13;
+const NOVELTY_TO = 1.17;
 const GROW_MS = 1400;
+const LABEL_DELAY_MS = 1000;
+const BLINK_MS = 720;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const COLOR_BAD = "#6e645b";
@@ -65,82 +69,118 @@ type UeqNoveltyStaticProps = {
 
 /**
  * METRO Challenge — UEQ feeling scales (Stimulation + Novelty).
- * Outline pills match Impact chart callouts; numbers ease-out from 0.
+ * Numbers ease from the before scores to the after scores, then the
+ * rating labels swap one second later under a blinking cover.
  */
 export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
   const descId = useId();
   const rafRef = useRef<number | null>(null);
-  const [stimulation, setStimulation] = useState(0);
-  const [novelty, setNovelty] = useState(0);
+  const labelTimerRef = useRef<number | null>(null);
+  const blinkTimerRef = useRef<number | null>(null);
+  const swapTimerRef = useRef<number | null>(null);
+  const [stimulation, setStimulation] = useState(STIMULATION_FROM);
+  const [novelty, setNovelty] = useState(NOVELTY_FROM);
+  const [showAfter, setShowAfter] = useState(false);
+  const [blinking, setBlinking] = useState(false);
 
-  const cancel = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+    if (labelTimerRef.current !== null) {
+      window.clearTimeout(labelTimerRef.current);
+      labelTimerRef.current = null;
+    }
+    if (blinkTimerRef.current !== null) {
+      window.clearTimeout(blinkTimerRef.current);
+      blinkTimerRef.current = null;
+    }
+    if (swapTimerRef.current !== null) {
+      window.clearTimeout(swapTimerRef.current);
+      swapTimerRef.current = null;
+    }
   }, []);
 
   const play = useCallback(() => {
-    cancel();
+    clearTimers();
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    setStimulation(STIMULATION_FROM);
+    setNovelty(NOVELTY_FROM);
+    setShowAfter(false);
+    setBlinking(false);
+
     if (reduced) {
-      setStimulation(STIMULATION);
-      setNovelty(NOVELTY);
+      setStimulation(STIMULATION_TO);
+      setNovelty(NOVELTY_TO);
+      setShowAfter(true);
       return;
     }
 
-    setStimulation(0);
-    setNovelty(0);
     const t0 = performance.now();
 
     const tick = (now: number) => {
       const u = Math.min(1, Math.max(0, (now - t0) / GROW_MS));
       const e = easeOut(u);
-      setStimulation(lerp(0, STIMULATION, e));
-      setNovelty(lerp(0, NOVELTY, e));
+      setStimulation(lerp(STIMULATION_FROM, STIMULATION_TO, e));
+      setNovelty(lerp(NOVELTY_FROM, NOVELTY_TO, e));
       if (u >= 1) {
-        setStimulation(STIMULATION);
-        setNovelty(NOVELTY);
+        setStimulation(STIMULATION_TO);
+        setNovelty(NOVELTY_TO);
         rafRef.current = null;
+        labelTimerRef.current = window.setTimeout(() => {
+          labelTimerRef.current = null;
+          setBlinking(true);
+          swapTimerRef.current = window.setTimeout(() => {
+            swapTimerRef.current = null;
+            setShowAfter(true);
+          }, Math.round(BLINK_MS * 0.42));
+          blinkTimerRef.current = window.setTimeout(() => {
+            blinkTimerRef.current = null;
+            setBlinking(false);
+          }, BLINK_MS);
+        }, LABEL_DELAY_MS);
         return;
       }
       rafRef.current = requestAnimationFrame(tick);
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [cancel]);
+  }, [clearTimers]);
 
   useEffect(() => {
     if (!active) {
-      cancel();
+      clearTimers();
       const resetId = window.setTimeout(() => {
-        setStimulation(0);
-        setNovelty(0);
+        setStimulation(STIMULATION_FROM);
+        setNovelty(NOVELTY_FROM);
+        setShowAfter(false);
+        setBlinking(false);
       }, 0);
       return () => window.clearTimeout(resetId);
     }
     const id = window.setTimeout(() => play(), 200);
     return () => {
       window.clearTimeout(id);
-      cancel();
+      clearTimers();
     };
-  }, [active, play, cancel]);
+  }, [active, play, clearTimers]);
 
   const scales = [
     {
       label: "Stimulation",
       value: stimulation,
-      pill: "ABOVE AVERAGE",
+      pill: showAfter ? "GOOD" : "ABOVE AVERAGE",
       color: COLOR_GOOD,
     },
     {
       label: "Novelty",
       value: novelty,
-      pill: "BAD",
-      color: COLOR_BAD,
+      pill: showAfter ? "ABOVE AVERAGE" : "BAD",
+      color: showAfter ? COLOR_GOOD : COLOR_BAD,
     },
   ] as const;
 
@@ -159,8 +199,9 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
       aria-labelledby={descId}
     >
       <p id={descId} className="sr-only">
-        UEQ feeling scales: Stimulation 1.25 (Above Average) and Novelty −0.13
-        (Bad). Practical scales scored 1.75 to 1.92.
+        UEQ feeling scales rise from Stimulation 1.25 (Above Average) and
+        Novelty −0.13 (Bad) to Stimulation 1.42 (Good) and Novelty 1.17 (Above
+        Average). Practical scales scored 1.75 to 1.92.
       </p>
 
       <p
@@ -211,7 +252,7 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
                   {formatUeq(scale.value)}
                 </p>
                 <span
-                  className="inline-flex items-center justify-center rounded-full font-semibold uppercase tracking-wide whitespace-nowrap"
+                  className="relative inline-flex items-center justify-center overflow-hidden rounded-full font-semibold uppercase tracking-wide whitespace-nowrap"
                   style={{
                     height: "clamp(1.75rem, 5cqw, 2.25rem)",
                     paddingInline: "clamp(0.85rem, 2.2cqw, 1.25rem)",
@@ -222,6 +263,13 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
                   }}
                 >
                   {scale.pill}
+                  {blinking ? (
+                    <span
+                      aria-hidden="true"
+                      className="ueq-label-cover pointer-events-none absolute inset-0 rounded-full"
+                      style={{ background: "var(--surface, #14100d)" }}
+                    />
+                  ) : null}
                 </span>
               </div>
             ))}
