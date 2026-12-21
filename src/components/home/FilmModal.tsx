@@ -144,6 +144,20 @@ export function FilmModal({
     onClose();
   }, [onClose, stopPlayback]);
 
+  const nudgeCloseIcon = useCallback(() => {
+    const el = closeBtnRef.current;
+    if (!el) return;
+    el.classList.remove("case-study-close-nudge");
+    // Force reflow so the animation can restart on every outside click.
+    void el.offsetWidth;
+    el.classList.add("case-study-close-nudge");
+    const onEnd = () => {
+      el.classList.remove("case-study-close-nudge");
+      el.removeEventListener("animationend", onEnd);
+    };
+    el.addEventListener("animationend", onEnd);
+  }, []);
+
   const playWithSound = useCallback(() => {
     const player = playerRef.current;
     try {
@@ -360,8 +374,10 @@ export function FilmModal({
         visible ? "opacity-100" : "opacity-0"
       }`}
       role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) handleClose();
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) {
+          nudgeCloseIcon();
+        }
       }}
     >
       <div
@@ -380,7 +396,7 @@ export function FilmModal({
           boxShadow:
             "0 24px 70px rgba(0, 0, 0, 0.55), 0 0 40px rgba(0, 0, 0, 0.45), 0 0 80px rgba(0, 0, 0, 0.35), 0 0 120px rgba(0, 0, 0, 0.25)",
         }}
-        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
       >
         <header className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
           <div className="min-w-0 pr-3">
