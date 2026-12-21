@@ -227,8 +227,6 @@ export function SelectedWorkPreview() {
         </article>
       </div>
 
-      <CreativeFilms />
-
       <div className="mx-auto mt-20 max-w-[72rem] md:mt-28">
         <div className="mb-10 max-w-2xl md:mb-14">
           <h2
@@ -246,6 +244,8 @@ export function SelectedWorkPreview() {
 
         <OtherWorksSlider categories={otherWorksCategories} />
       </div>
+
+      <CreativeFilms />
 
       {faldiumMounted ? (
         <CaseStudyPopup

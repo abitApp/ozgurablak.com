@@ -34,9 +34,14 @@ type FilmYTNamespace = {
 function getFocusable(root: HTMLElement) {
   return Array.from(
     root.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
     ),
-  ).filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1);
+  ).filter(
+    (el) =>
+      !el.hasAttribute("disabled") &&
+      el.tabIndex !== -1 &&
+      el.tagName !== "IFRAME",
+  );
 }
 
 function loadYouTubeIframeApi(): Promise<FilmYTNamespace> {
@@ -187,11 +192,27 @@ export function FilmModal({
   }, [mounted, visible]);
 
   useEffect(() => {
+    if (!playerRequested) return;
+    closeBtnRef.current?.focus();
+  }, [playerRequested]);
+
+  useEffect(() => {
     if (!mounted) return;
+
+    const restoreFocusFromPlayer = () => {
+      window.setTimeout(() => {
+        const iframe = iframeRef.current;
+        if (!iframe || document.activeElement !== iframe) return;
+        // Cross-origin YouTube iframes swallow keydown, so Escape and Tab
+        // would otherwise stop working after a click in the player.
+        dialogRef.current?.focus();
+      }, 0);
+    };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        event.stopPropagation();
         handleClose();
         return;
       }
@@ -217,11 +238,13 @@ export function FilmModal({
       }
     };
 
-    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("blur", restoreFocusFromPlayer);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("blur", restoreFocusFromPlayer);
       document.body.style.overflow = previous;
     };
   }, [mounted, handleClose]);
@@ -283,7 +306,8 @@ export function FilmModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${dialogId}-title`}
-        className={`relative flex max-h-[min(92vh,54rem)] w-full max-w-[68rem] cursor-default flex-col overflow-hidden rounded-[1.35rem] text-[#F3EEE8] transition-[opacity,transform] duration-300 ease-out ${
+        tabIndex={-1}
+        className={`relative flex max-h-[min(92vh,54rem)] w-full max-w-[68rem] cursor-default flex-col overflow-hidden rounded-[1.35rem] text-[#F3EEE8] outline-none transition-[opacity,transform] duration-300 ease-out ${
           visible ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0"
         }`}
         style={{
@@ -318,7 +342,7 @@ export function FilmModal({
             ref={closeBtnRef}
             type="button"
             onClick={handleClose}
-            className="case-study-close-btn inline-flex h-9 w-9 shrink-0 origin-center cursor-pointer items-center justify-center rounded-full border border-solid text-[1.15rem] leading-none text-[#F3EEE8] transition-[border-color] duration-150 ease-out"
+            className="case-study-close-btn inline-flex h-9 w-9 shrink-0 origin-center cursor-pointer items-center justify-center rounded-full border border-solid text-[1.15rem] leading-none text-[#F3EEE8] outline-none transition-[border-color] duration-150 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
             aria-label="Close film"
           >
             <span aria-hidden="true" className="block leading-none">
@@ -337,6 +361,7 @@ export function FilmModal({
                 className="absolute inset-0 h-full w-full max-w-full border-0"
                 allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
+                tabIndex={-1}
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             </div>
