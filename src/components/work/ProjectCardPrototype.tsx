@@ -137,6 +137,7 @@ type ProjectCardPrototypeProps = {
   embedded?: boolean;
   /** Film-card copy used by Other Works instead of the story stack. */
   cardCopy?: {
+    note?: string;
     title: string;
     meta: string;
     description: string;
@@ -683,19 +684,26 @@ export function ProjectCardPrototype({
     return (
       <div className="flex h-full min-h-0 w-full flex-col [container-type:inline-size]">
         <div className="px-3 pt-3 md:px-4 md:pt-4">{thumbnailBlock}</div>
-        <div className="flex min-h-0 flex-1 flex-col px-6 pt-5 md:px-8 md:pt-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 md:px-8 md:pt-6">
           {cardCopy ? (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <h3 className="text-[clamp(1.35rem,2.4vw,1.85rem)] font-medium leading-snug tracking-tight text-ink lg:text-[1.5rem]">
-                {cardCopy.title}
-              </h3>
-              <p className="mt-2 text-[0.78rem] tracking-[0.08em] text-ink-muted uppercase">
-                {cardCopy.meta}
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-ink-muted md:text-[0.95rem]">
-                {cardCopy.description}
-              </p>
-            </div>
+            <>
+              {cardCopy.note ? (
+                <p className="text-[0.75rem] leading-snug text-ink-muted">
+                  {cardCopy.note}
+                </p>
+              ) : null}
+              <div className="flex min-h-0 flex-1 flex-col">
+                <h3 className="text-[clamp(1.35rem,2.4vw,1.85rem)] font-medium leading-snug tracking-tight text-ink lg:text-[1.5rem]">
+                  {cardCopy.title}
+                </h3>
+                <p className="mt-2 text-[0.78rem] tracking-[0.08em] text-ink-muted uppercase">
+                  {cardCopy.meta}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted md:text-[0.95rem]">
+                  {cardCopy.description}
+                </p>
+              </div>
+            </>
           ) : (
             stackBlock
           )}

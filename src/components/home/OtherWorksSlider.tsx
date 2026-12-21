@@ -505,6 +505,7 @@ function CategoryCardSlider({
                   embedded
                   thumbnail={workThumbnail(work)}
                   cardCopy={{
+                    note: work.modal?.tools,
                     title: work.title,
                     meta: category.label,
                     description: work.body,
