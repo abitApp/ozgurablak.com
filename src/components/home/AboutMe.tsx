@@ -20,10 +20,11 @@ export function AboutMe() {
             </h2>
             <div className="mt-6 space-y-5 text-base leading-relaxed text-ink-muted md:mt-8 md:text-lg">
               <p>
-                Senior Product Designer with 15+ years in UX/UI and design
-                systems. I ran my own design agency for six years and am at home
-                in agile teams. I believe a designer has to know when to follow
-                their instinct and when to follow users&apos; advice.
+                Senior Product Designer with 15+ years of experience in UX/UI
+                and design systems. I ran my own design agency for six years and
+                am at home in agile teams. I believe good design starts with
+                asking users the right questions, interpreting their answers,
+                and combining those insights with experience and intuition.
               </p>
               <p>
                 I&apos;m now moving into AI product design. I launched Faldium,
