@@ -615,6 +615,19 @@ export function ProjectCardPrototype({
         thumbnail.framed ? "border border-white/5" : ""
       }`}
     >
+      {embedded ? (
+        <Image
+          src={thumbnail.src}
+          alt=""
+          width={thumbnail.width ?? 1024}
+          height={thumbnail.height ?? 768}
+          draggable={false}
+          aria-hidden
+          onDragStart={(event) => event.preventDefault()}
+          className="absolute inset-0 h-full w-full scale-110 select-none object-cover object-center blur-xl [-webkit-user-drag:none]"
+          sizes="(max-width: 768px) 90vw, 25vw"
+        />
+      ) : null}
       <Image
         src={thumbnail.src}
         alt={thumbnail.alt ?? ""}
@@ -622,17 +635,15 @@ export function ProjectCardPrototype({
         height={thumbnail.height ?? 768}
         draggable={false}
         onDragStart={(event) => event.preventDefault()}
-        className={`h-full w-full select-none [-webkit-user-drag:none] ${
-          thumbnail.fit === "contain"
+        className={`relative z-[1] h-full w-full select-none [-webkit-user-drag:none] ${
+          thumbnail.fit === "contain" || embedded
             ? "object-contain object-center"
-            : embedded
-              ? "object-cover object-center"
-              : "object-cover object-top"
+            : "object-cover object-top"
         }`}
         sizes="(max-width: 768px) 90vw, 25vw"
       />
       <div
-        className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"
+        className="pointer-events-none absolute inset-0 z-[2] rounded-[inherit] bg-black/20"
         aria-hidden
       />
     </div>
