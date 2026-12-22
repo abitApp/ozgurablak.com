@@ -523,7 +523,7 @@ function CategoryCardSlider({
                 aria-label={`Previous ${category.label}`}
                 disabled={!canPrev}
                 onClick={() => scrollByCard(-1)}
-                className="absolute top-[calc(0.75rem+(100cqw-3rem)*0.375)] left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35 md:top-[calc(1rem+(100cqw-4rem)*0.375)]"
+                className="absolute top-[calc(100cqw*13068/40000)] left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <span aria-hidden="true" className="text-sm leading-none">
                   ←
@@ -535,7 +535,7 @@ function CategoryCardSlider({
                 aria-label={`Next ${category.label}`}
                 disabled={!canNext}
                 onClick={() => scrollByCard(1)}
-                className="absolute top-[calc(0.75rem+(100cqw-3rem)*0.375)] right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35 md:top-[calc(1rem+(100cqw-4rem)*0.375)]"
+                className="absolute top-[calc(100cqw*13068/40000)] right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 transition-colors hover:border-white/50 hover:bg-black/65 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <span aria-hidden="true" className="text-sm leading-none">
                   →
@@ -605,7 +605,7 @@ export function OtherWorksSlider({ categories }: OtherWorksSliderProps) {
   if (!categories.length) return null;
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-3">
+    <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-2 lg:grid-cols-3">
       {categories.map((category) => {
         const dimOthers =
           hoveredId !== null && hoveredId !== category.id;
