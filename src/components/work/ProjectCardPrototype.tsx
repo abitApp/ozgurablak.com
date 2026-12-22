@@ -594,7 +594,7 @@ export function ProjectCardPrototype({
   );
 
   const thumbnailFrameClass = embedded
-    ? "relative h-[calc((100cqw-3rem)*3/4)] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907] md:h-[calc((100cqw-4rem)*3/4)]"
+    ? "relative aspect-[2000/1089] w-full shrink-0 overflow-hidden bg-[#0c0907]"
     : "relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[1.1rem] bg-[#0c0907]";
 
   const thumbnailBlock = thumbnail?.placeholder ? (
@@ -602,7 +602,7 @@ export function ProjectCardPrototype({
       <ImagePlaceholder
         id={thumbnail.placeholder.id}
         description={thumbnail.placeholder.description}
-        aspectRatio="4 / 3"
+        aspectRatio={embedded ? "2000 / 1089" : "4 / 3"}
       />
       <div
         className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/20"
@@ -625,7 +625,9 @@ export function ProjectCardPrototype({
         className={`h-full w-full select-none [-webkit-user-drag:none] ${
           thumbnail.fit === "contain"
             ? "object-contain object-center"
-            : "object-cover object-top"
+            : embedded
+              ? "object-cover object-center"
+              : "object-cover object-top"
         }`}
         sizes="(max-width: 768px) 90vw, 25vw"
       />
@@ -683,7 +685,7 @@ export function ProjectCardPrototype({
   if (embedded) {
     return (
       <div className="flex h-full min-h-0 w-full flex-col [container-type:inline-size]">
-        <div className="px-3 pt-3 md:px-4 md:pt-4">{thumbnailBlock}</div>
+        {thumbnailBlock}
         <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 md:px-8 md:pt-6">
           {cardCopy ? (
             <>
