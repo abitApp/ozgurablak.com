@@ -22,6 +22,8 @@ export type CreativeFilm = {
   description: string;
   youtubeUrl: string;
   youtubeId: string;
+  /** Scale the embed so baked-in letterbox bars are cropped by the frame. */
+  coverScale?: number;
   thumbnail: FilmThumbnail;
 };
 
@@ -43,6 +45,9 @@ export const creativeFilms: CreativeFilm[] = [
       "A self-initiated commercial concept exploring humor, storytelling, and AI-powered filmmaking for a fictional e-commerce brand.",
     youtubeUrl: "https://youtu.be/roTbJjfhR4U",
     youtubeId: "roTbJjfhR4U",
+    // Source frames are 1280×720 with 5px side bars, and the end card also
+    // has 6px bars on the top and bottom. 1.02 crops those bars out.
+    coverScale: 1.02,
     thumbnail: {
       kind: "image",
       src: "/media/films/hepsilezzetli-v1.webp",
