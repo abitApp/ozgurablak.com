@@ -13,6 +13,7 @@ const STIMULATION_FROM = 1.25;
 const STIMULATION_TO = 1.42;
 const NOVELTY_FROM = -0.13;
 const NOVELTY_TO = 1.17;
+const START_DELAY_MS = 2000;
 const GROW_MS = 1400;
 const LABEL_DELAY_MS = 1000;
 const BLINK_MS = 720;
@@ -69,11 +70,13 @@ type UeqNoveltyStaticProps = {
 
 /**
  * METRO Challenge — UEQ feeling scales (Stimulation + Novelty).
- * Numbers ease from the before scores to the after scores, then the
- * rating labels swap one second later under a blinking cover.
+ * Two seconds after the card is on screen, numbers ease from the before
+ * scores to the after scores, then the rating labels swap one second later
+ * under a blinking cover.
  */
 export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
   const descId = useId();
+  const figureRef = useRef<HTMLElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const labelTimerRef = useRef<number | null>(null);
   const blinkTimerRef = useRef<number | null>(null);
@@ -162,9 +165,59 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
       }, 0);
       return () => window.clearTimeout(resetId);
     }
-    const id = window.setTimeout(() => play(), 200);
+
+    let startId: number | null = null;
+    let watchId = 0;
+    let lastLeft: number | null = null;
+    let stableSince = 0;
+    const arm = () => {
+      if (startId !== null) return;
+      if (watchId) cancelAnimationFrame(watchId);
+      watchId = 0;
+      startId = window.setTimeout(() => {
+        startId = null;
+        play();
+      }, START_DELAY_MS);
+    };
+
+    const watch = (now: number) => {
+      const node = figureRef.current;
+      if (!node) {
+        arm();
+        return;
+      }
+      const rect = node.getBoundingClientRect();
+      // The media panel is hidden below the md breakpoint, so the card
+      // arrival is what starts the wait on those layouts.
+      if (rect.width < 8 || rect.height < 8) {
+        arm();
+        return;
+      }
+      const visibleH =
+        Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+      const visibleW =
+        Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
+      const onScreen =
+        visibleH >= rect.height * 0.92 && visibleW >= rect.width * 0.92;
+      const left = Math.round(rect.left);
+      if (!onScreen) {
+        lastLeft = null;
+        stableSince = 0;
+      } else if (lastLeft === null || Math.abs(left - lastLeft) > 1) {
+        lastLeft = left;
+        stableSince = now;
+      } else if (now - stableSince >= 140) {
+        arm();
+        return;
+      }
+      watchId = requestAnimationFrame(watch);
+    };
+
+    watchId = requestAnimationFrame(watch);
+
     return () => {
-      window.clearTimeout(id);
+      if (watchId) cancelAnimationFrame(watchId);
+      if (startId !== null) window.clearTimeout(startId);
       clearTimers();
     };
   }, [active, play, clearTimers]);
@@ -186,6 +239,7 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
 
   return (
     <figure
+      ref={figureRef}
       className="ueq-novelty-static relative flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-[1.1rem] border border-white/10"
       style={
         {
