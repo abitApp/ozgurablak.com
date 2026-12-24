@@ -15,7 +15,8 @@ const NOVELTY_FROM = -0.13;
 const NOVELTY_TO = 1.17;
 const START_DELAY_MS = 1000;
 const GROW_MS = 1400;
-const LABEL_HIDE_MS = 160;
+const LABEL_SLIDE_MS = 340;
+const LONGEST_LABEL = "ABOVE AVERAGE";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const COLOR_BAD = "#6e645b";
@@ -70,27 +71,27 @@ type UeqNoveltyStaticProps = {
 /**
  * METRO Challenge — UEQ feeling scales (Stimulation + Novelty).
  * One second after the card is on screen, numbers ease from the before
- * scores to the after scores, then the rating labels hide and show the
- * new words as soon as the numbers stop.
+ * scores to the after scores, then the rating labels slide up to the new
+ * words inside pills sized to the longest label.
  */
 export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
   const descId = useId();
   const figureRef = useRef<HTMLElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const hideTimerRef = useRef<number | null>(null);
+  const slideRafRef = useRef<number | null>(null);
   const [stimulation, setStimulation] = useState(STIMULATION_FROM);
   const [novelty, setNovelty] = useState(NOVELTY_FROM);
   const [showAfter, setShowAfter] = useState(false);
-  const [labelsHidden, setLabelsHidden] = useState(false);
+  const [slide, setSlide] = useState(0);
 
   const clearTimers = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (hideTimerRef.current !== null) {
-      window.clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
+    if (slideRafRef.current !== null) {
+      cancelAnimationFrame(slideRafRef.current);
+      slideRafRef.current = null;
     }
   }, []);
 
@@ -103,7 +104,7 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
     setStimulation(STIMULATION_FROM);
     setNovelty(NOVELTY_FROM);
     setShowAfter(false);
-    setLabelsHidden(false);
+    setSlide(0);
 
     if (reduced) {
       setStimulation(STIMULATION_TO);
@@ -123,12 +124,20 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
         setStimulation(STIMULATION_TO);
         setNovelty(NOVELTY_TO);
         rafRef.current = null;
-        setLabelsHidden(true);
-        hideTimerRef.current = window.setTimeout(() => {
-          hideTimerRef.current = null;
-          setShowAfter(true);
-          setLabelsHidden(false);
-        }, LABEL_HIDE_MS);
+        const slideStart = performance.now();
+        const slideTick = (slideNow: number) => {
+          const t = Math.min(1, Math.max(0, (slideNow - slideStart) / LABEL_SLIDE_MS));
+          setSlide(easeOut(t));
+          if (t >= 1) {
+            slideRafRef.current = null;
+            setShowAfter(true);
+            setSlide(0);
+            return;
+          }
+          slideRafRef.current = requestAnimationFrame(slideTick);
+        };
+        setSlide(0.001);
+        slideRafRef.current = requestAnimationFrame(slideTick);
         return;
       }
       rafRef.current = requestAnimationFrame(tick);
@@ -144,7 +153,7 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
         setStimulation(STIMULATION_FROM);
         setNovelty(NOVELTY_FROM);
         setShowAfter(false);
-        setLabelsHidden(false);
+        setSlide(0);
       }, 0);
       return () => window.clearTimeout(resetId);
     }
@@ -209,14 +218,16 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
     {
       label: "Stimulation",
       value: stimulation,
-      pill: showAfter ? "GOOD" : "ABOVE AVERAGE",
+      from: "ABOVE AVERAGE",
+      to: "GOOD",
       color: COLOR_GOOD,
     },
     {
       label: "Novelty",
       value: novelty,
-      pill: showAfter ? "ABOVE AVERAGE" : "BAD",
-      color: showAfter ? COLOR_GOOD : COLOR_BAD,
+      from: "BAD",
+      to: "ABOVE AVERAGE",
+      color: showAfter || slide > 0 ? COLOR_GOOD : COLOR_BAD,
     },
   ] as const;
 
@@ -266,7 +277,10 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
               <div
                 key={scale.label}
                 className="flex min-w-0 flex-col items-center text-center"
-                style={{ gap: "calc(clamp(0.65rem, 2.2cqw, 1rem) + 4px)" }}
+                style={{
+                  gap: "calc(clamp(0.65rem, 2.2cqw, 1rem) + 4px)",
+                  containerType: "inline-size",
+                }}
               >
                 <p
                   className="m-0 font-medium"
@@ -291,22 +305,40 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
                 <span
                   className="relative inline-flex items-center justify-center overflow-hidden rounded-full font-semibold uppercase tracking-wide whitespace-nowrap"
                   style={{
+                    maxWidth: "100%",
                     height: "clamp(1.75rem, 5cqw, 2.25rem)",
-                    paddingInline: "clamp(0.85rem, 2.2cqw, 1.25rem)",
-                    fontSize: "clamp(0.7rem, 2cqw, 0.85rem)",
+                    paddingInline: "min(clamp(0.85rem, 2.2cqw, 1.25rem), 7cqw)",
+                    fontSize: "min(clamp(0.7rem, 2cqw, 0.85rem), 8.6cqw)",
                     background: "transparent",
                     color: "color-mix(in srgb, var(--ink, #f4ede5) 90%, transparent)",
                     border: `1px solid ${scale.color}`,
+                    transition: "border-color 340ms ease",
                   }}
                 >
-                  <span
-                    className="ueq-label-text"
-                    style={{
-                      opacity: labelsHidden ? 0 : 1,
-                      transition: "opacity 140ms ease",
-                    }}
-                  >
-                    {scale.pill}
+                  <span aria-hidden="true" className="invisible">
+                    {LONGEST_LABEL}
+                  </span>
+                  <span className="absolute inset-0 overflow-hidden">
+                    {slide > 0 ? (
+                      <>
+                        <span
+                          className="absolute inset-0 flex items-center justify-center"
+                          style={{ transform: `translateY(${-110 * slide}%)` }}
+                        >
+                          {scale.from}
+                        </span>
+                        <span
+                          className="absolute inset-0 flex items-center justify-center"
+                          style={{ transform: `translateY(${110 * (1 - slide)}%)` }}
+                        >
+                          {scale.to}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        {showAfter ? scale.to : scale.from}
+                      </span>
+                    )}
                   </span>
                 </span>
               </div>
