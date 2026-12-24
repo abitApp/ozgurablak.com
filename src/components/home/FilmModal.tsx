@@ -440,6 +440,14 @@ export function FilmModal({
                 embedNonce ? `&gesture=${embedNonce}` : ""
               }`}
               className="absolute inset-0 h-full w-full max-w-full border-0"
+              style={
+                film.coverScale && film.coverScale !== 1
+                  ? {
+                      transform: `scale(${film.coverScale})`,
+                      transformOrigin: "center center",
+                    }
+                  : undefined
+              }
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
               tabIndex={-1}
