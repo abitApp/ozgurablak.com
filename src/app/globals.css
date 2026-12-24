@@ -510,35 +510,6 @@ a {
   }
 }
 
-@keyframes ueq-label-blink {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  18%,
-  38% {
-    opacity: 1;
-  }
-  48% {
-    opacity: 0.2;
-  }
-  62%,
-  82% {
-    opacity: 1;
-  }
-}
-
-.ueq-label-cover {
-  animation: ueq-label-blink 720ms ease-in-out both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ueq-label-cover {
-    animation: none;
-    opacity: 0;
-  }
-}
-
 .hero-overlay {
   background:
     linear-gradient(

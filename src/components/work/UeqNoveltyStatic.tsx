@@ -13,10 +13,9 @@ const STIMULATION_FROM = 1.25;
 const STIMULATION_TO = 1.42;
 const NOVELTY_FROM = -0.13;
 const NOVELTY_TO = 1.17;
-const START_DELAY_MS = 2000;
+const START_DELAY_MS = 1000;
 const GROW_MS = 1400;
-const LABEL_DELAY_MS = 1000;
-const BLINK_MS = 720;
+const LABEL_HIDE_MS = 160;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const COLOR_BAD = "#6e645b";
@@ -70,38 +69,28 @@ type UeqNoveltyStaticProps = {
 
 /**
  * METRO Challenge — UEQ feeling scales (Stimulation + Novelty).
- * Two seconds after the card is on screen, numbers ease from the before
- * scores to the after scores, then the rating labels swap one second later
- * under a blinking cover.
+ * One second after the card is on screen, numbers ease from the before
+ * scores to the after scores, then the rating labels hide and show the
+ * new words as soon as the numbers stop.
  */
 export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
   const descId = useId();
   const figureRef = useRef<HTMLElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const labelTimerRef = useRef<number | null>(null);
-  const blinkTimerRef = useRef<number | null>(null);
-  const swapTimerRef = useRef<number | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
   const [stimulation, setStimulation] = useState(STIMULATION_FROM);
   const [novelty, setNovelty] = useState(NOVELTY_FROM);
   const [showAfter, setShowAfter] = useState(false);
-  const [blinking, setBlinking] = useState(false);
+  const [labelsHidden, setLabelsHidden] = useState(false);
 
   const clearTimers = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (labelTimerRef.current !== null) {
-      window.clearTimeout(labelTimerRef.current);
-      labelTimerRef.current = null;
-    }
-    if (blinkTimerRef.current !== null) {
-      window.clearTimeout(blinkTimerRef.current);
-      blinkTimerRef.current = null;
-    }
-    if (swapTimerRef.current !== null) {
-      window.clearTimeout(swapTimerRef.current);
-      swapTimerRef.current = null;
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
     }
   }, []);
 
@@ -114,7 +103,7 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
     setStimulation(STIMULATION_FROM);
     setNovelty(NOVELTY_FROM);
     setShowAfter(false);
-    setBlinking(false);
+    setLabelsHidden(false);
 
     if (reduced) {
       setStimulation(STIMULATION_TO);
@@ -134,18 +123,12 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
         setStimulation(STIMULATION_TO);
         setNovelty(NOVELTY_TO);
         rafRef.current = null;
-        labelTimerRef.current = window.setTimeout(() => {
-          labelTimerRef.current = null;
-          setBlinking(true);
-          swapTimerRef.current = window.setTimeout(() => {
-            swapTimerRef.current = null;
-            setShowAfter(true);
-          }, Math.round(BLINK_MS * 0.42));
-          blinkTimerRef.current = window.setTimeout(() => {
-            blinkTimerRef.current = null;
-            setBlinking(false);
-          }, BLINK_MS);
-        }, LABEL_DELAY_MS);
+        setLabelsHidden(true);
+        hideTimerRef.current = window.setTimeout(() => {
+          hideTimerRef.current = null;
+          setShowAfter(true);
+          setLabelsHidden(false);
+        }, LABEL_HIDE_MS);
         return;
       }
       rafRef.current = requestAnimationFrame(tick);
@@ -161,7 +144,7 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
         setStimulation(STIMULATION_FROM);
         setNovelty(NOVELTY_FROM);
         setShowAfter(false);
-        setBlinking(false);
+        setLabelsHidden(false);
       }, 0);
       return () => window.clearTimeout(resetId);
     }
@@ -316,14 +299,15 @@ export function UeqNoveltyStatic({ active = false }: UeqNoveltyStaticProps) {
                     border: `1px solid ${scale.color}`,
                   }}
                 >
-                  {scale.pill}
-                  {blinking ? (
-                    <span
-                      aria-hidden="true"
-                      className="ueq-label-cover pointer-events-none absolute inset-0 rounded-full"
-                      style={{ background: "var(--surface, #14100d)" }}
-                    />
-                  ) : null}
+                  <span
+                    className="ueq-label-text"
+                    style={{
+                      opacity: labelsHidden ? 0 : 1,
+                      transition: "opacity 140ms ease",
+                    }}
+                  >
+                    {scale.pill}
+                  </span>
                 </span>
               </div>
             ))}
