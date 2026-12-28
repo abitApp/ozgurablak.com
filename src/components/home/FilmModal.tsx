@@ -47,7 +47,7 @@ type FilmYTNamespace = {
 function getFocusable(root: HTMLElement) {
   return Array.from(
     root.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video, [tabindex]:not([tabindex="-1"])',
     ),
   ).filter(
     (el) =>
@@ -111,6 +111,7 @@ export function FilmModal({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const playSoundBtnRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const playerRef = useRef<FilmYTPlayer | null>(null);
   const playedRef = useRef(false);
@@ -137,6 +138,11 @@ export function FilmModal({
     if (iframeRef.current) {
       iframeRef.current.src = "about:blank";
     }
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.currentTime = 0;
+    }
   }, []);
 
   const handleClose = useCallback(() => {
@@ -159,6 +165,19 @@ export function FilmModal({
   }, []);
 
   const playWithSound = useCallback(() => {
+    const video = videoRef.current;
+    if (video) {
+      void video
+        .play()
+        .then(() => {
+          setNeedsSoundGesture(false);
+        })
+        .catch(() => {
+          setNeedsSoundGesture(true);
+        });
+      return;
+    }
+
     const player = playerRef.current;
     try {
       player?.unMute();
@@ -281,7 +300,7 @@ export function FilmModal({
   }, [mounted, handleClose]);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !film.youtubeId) return;
     const iframe = iframeRef.current;
     if (!iframe) return;
 
@@ -366,6 +385,47 @@ export function FilmModal({
     };
   }, [mounted, embedNonce, film.id, film.title, film.youtubeId, stopPlayback]);
 
+  useEffect(() => {
+    if (!mounted || !film.videoSrc) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+
+    const markPlaying = () => {
+      if (playedRef.current) return;
+      playedRef.current = true;
+      setNeedsSoundGesture(false);
+      trackFilmPlay({ film_id: film.id, film_title: film.title });
+    };
+
+    const onPlaying = () => {
+      if (!cancelled) markPlaying();
+    };
+    const onEnded = () => {
+      if (cancelled || completedRef.current) return;
+      completedRef.current = true;
+      trackFilmComplete({
+        film_id: film.id,
+        film_title: film.title,
+      });
+    };
+
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("ended", onEnded);
+
+    void video.play().catch(() => {
+      if (!cancelled) setNeedsSoundGesture(true);
+    });
+
+    return () => {
+      cancelled = true;
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("ended", onEnded);
+      video.pause();
+    };
+  }, [mounted, film.id, film.title, film.videoSrc]);
+
   if (!mounted) return null;
 
   return createPortal(
@@ -433,18 +493,37 @@ export function FilmModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
           <div className="relative mx-auto aspect-video w-[min(100%,calc((100dvh-24rem)*16/9))] overflow-hidden rounded-[1.1rem] border border-[#43362F] bg-[#211B18]">
-            <iframe
-              ref={iframeRef}
-              title={`${film.title} player`}
-              src={`${youtubeNocookieSrc(film.youtubeId)}${
-                embedNonce ? `&gesture=${embedNonce}` : ""
-              }`}
-              className="absolute inset-0 h-full w-full max-w-full border-0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowFullScreen
-              tabIndex={-1}
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+            {film.videoSrc ? (
+              <video
+                ref={videoRef}
+                className="absolute inset-0 h-full w-full bg-black object-contain"
+                src={film.videoSrc}
+                poster={
+                  film.thumbnail.kind === "image"
+                    ? film.thumbnail.src
+                    : undefined
+                }
+                controls
+                playsInline
+                preload="metadata"
+                aria-label={`${film.title} player`}
+              >
+                Your browser does not support the video tag.
+              </video>
+            ) : film.youtubeId ? (
+              <iframe
+                ref={iframeRef}
+                title={`${film.title} player`}
+                src={`${youtubeNocookieSrc(film.youtubeId)}${
+                  embedNonce ? `&gesture=${embedNonce}` : ""
+                }`}
+                className="absolute inset-0 h-full w-full max-w-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowFullScreen
+                tabIndex={-1}
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            ) : null}
             {needsSoundGesture ? (
               <div className="absolute inset-0 flex items-center justify-center bg-black/55 p-4">
                 <button

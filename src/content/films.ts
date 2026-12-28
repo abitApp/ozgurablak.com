@@ -12,7 +12,7 @@ export type FilmThumbnail =
       description: string;
     };
 
-export type CreativeFilm = {
+type CreativeFilmBase = {
   id: string;
   title: string;
   subtitle?: string;
@@ -20,10 +20,22 @@ export type CreativeFilm = {
   duration: string;
   label: string;
   description: string;
-  youtubeUrl: string;
-  youtubeId: string;
   thumbnail: FilmThumbnail;
 };
+
+export type CreativeFilm = CreativeFilmBase &
+  (
+    | {
+        youtubeUrl: string;
+        youtubeId: string;
+        videoSrc?: undefined;
+      }
+    | {
+        videoSrc: string;
+        youtubeUrl?: undefined;
+        youtubeId?: undefined;
+      }
+  );
 
 export const creativeFilmsCopy = {
   title: "Creative Films",
@@ -33,6 +45,23 @@ export const creativeFilmsCopy = {
 
 /** Display order is the array order. */
 export const creativeFilms: CreativeFilm[] = [
+  {
+    id: "everyone-wants-a-piece",
+    title: "Everyone Wants a Piece",
+    category: "AI Spec Commercial",
+    duration: "0:47",
+    label: "Personal Project",
+    description:
+      "A self-initiated commercial concept: a diver goes after a pair of shoes that slipped into the sea, and a shark wants a piece too. Concept work, not affiliated with Nike.",
+    videoSrc: "/media/films/everyone-wants-a-piece-v1.mp4",
+    thumbnail: {
+      kind: "image",
+      src: "/media/films/everyone-wants-a-piece-v1.webp",
+      alt: "Everyone Wants a Piece — a diver holding a shoe faces a shark underwater",
+      width: 1280,
+      height: 720,
+    },
+  },
   {
     id: "hepsilezzetli",
     title: "HepsiLezzetli",
