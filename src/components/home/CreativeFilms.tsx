@@ -324,7 +324,8 @@ function FilmsCarousel({
         <p className="text-sm text-ink-muted tabular-nums">
           {activeIndex + 1} / {creativeFilms.length}
         </p>
-        <div className="flex items-center gap-2">
+        {/* Mobile: controls next to counter (side arrows sit outside the cards). */}
+        <div className="flex items-center gap-2 md:hidden">
           <button
             type="button"
             aria-label="Previous film"
@@ -350,56 +351,81 @@ function FilmsCarousel({
         </div>
       </div>
 
-      <div
-        ref={trackRef}
-        className={`flex items-stretch gap-8 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          isDragging
-            ? "snap-none scroll-auto select-none"
-            : "snap-x snap-mandatory scroll-smooth"
-        }`}
-        style={{ touchAction: "pan-x pan-y" }}
-        aria-label="Creative films"
-        tabIndex={0}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            scrollByCard(-1);
-          }
-          if (event.key === "ArrowRight") {
-            event.preventDefault();
-            scrollByCard(1);
-          }
-        }}
-        onClickCapture={(event) => {
-          if (dragRef.current.moved) {
-            event.preventDefault();
-            event.stopPropagation();
-            dragRef.current.moved = false;
-          }
-        }}
-      >
-        {creativeFilms.map((film) => (
-          <div
-            key={film.id}
-            data-film-card
-            className="flex w-[88%] shrink-0 snap-start md:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]"
-          >
-            <FilmCard
-              film={film}
-              dimmed={hoveredId !== null && hoveredId !== film.id}
-              onHoverChange={(hovered) => {
-                if (hovered) {
-                  setHoveredId(film.id);
-                  return;
-                }
-                setHoveredId((current) =>
-                  current === film.id ? null : current,
-                );
-              }}
-              onOpen={onOpen}
-            />
-          </div>
-        ))}
+      <div className="relative">
+        <div
+          ref={trackRef}
+          className={`flex items-stretch gap-8 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            isDragging
+              ? "snap-none scroll-auto select-none"
+              : "snap-x snap-mandatory scroll-smooth"
+          }`}
+          style={{ touchAction: "pan-x pan-y" }}
+          aria-label="Creative films"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              scrollByCard(-1);
+            }
+            if (event.key === "ArrowRight") {
+              event.preventDefault();
+              scrollByCard(1);
+            }
+          }}
+          onClickCapture={(event) => {
+            if (dragRef.current.moved) {
+              event.preventDefault();
+              event.stopPropagation();
+              dragRef.current.moved = false;
+            }
+          }}
+        >
+          {creativeFilms.map((film) => (
+            <div
+              key={film.id}
+              data-film-card
+              className="flex w-[88%] shrink-0 snap-start md:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]"
+            >
+              <FilmCard
+                film={film}
+                dimmed={hoveredId !== null && hoveredId !== film.id}
+                onHoverChange={(hovered) => {
+                  if (hovered) {
+                    setHoveredId(film.id);
+                    return;
+                  }
+                  setHoveredId((current) =>
+                    current === film.id ? null : current,
+                  );
+                }}
+                onOpen={onOpen}
+              />
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          aria-label="Previous film"
+          disabled={!canPrev}
+          onClick={() => scrollByCard(-1)}
+          className={`absolute top-1/2 left-0 z-20 hidden -translate-x-[calc(100%+0.75rem)] -translate-y-1/2 md:inline-flex md:-translate-x-[calc(100%+1.25rem)] ${arrowClass}`}
+        >
+          <span aria-hidden="true" className="text-lg leading-none">
+            ←
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label="Next film"
+          disabled={!canNext}
+          onClick={() => scrollByCard(1)}
+          className={`absolute top-1/2 right-0 z-20 hidden translate-x-[calc(100%+0.75rem)] -translate-y-1/2 md:inline-flex md:translate-x-[calc(100%+1.25rem)] ${arrowClass}`}
+        >
+          <span aria-hidden="true" className="text-lg leading-none">
+            →
+          </span>
+        </button>
       </div>
     </div>
   );
